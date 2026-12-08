@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雲端私人多頻道電台</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --live: #ef4444;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .radio-container {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .station-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #64748b;
+      transition: all 0.3s ease;
+    }
+
+    .live-dot.on-air {
+      background: var(--live);
+      box-shadow: 0 0 10px var(--live);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.15); }
+    }
+
+    .reload-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: 0.2s;
+    }
+
+    .reload-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    /* 音集頻道切換區 */
+    .collections-section {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .collections-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .collections-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .col-btn {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .col-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .col-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0f172a;
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .autoplay-banner {
+      display: none;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px var(--accent-glow);
+      animation: bannerPulse 1.8s infinite;
+    }
+
+    .autoplay-banner.show {
+      display: block;
+    }
+
+    @keyframes bannerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .now-playing {
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .equalizer {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 4px;
+      height: 28px;
+      margin-bottom: 14px;
+    }
+
+    .bar {
+      width: 4px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: height 0.2s ease;
+    }
+
+    .equalizer.playing .bar {
+      animation: bounce 0.8s infinite ease-in-out alternate;
+    }
+
+    .equalizer.playing .bar:nth-child(2) { animation-delay: 0.2s; }
+    .equalizer.playing .bar:nth-child(3) { animation-delay: 0.4s; }
+    .equalizer.playing .bar:nth-child(4) { animation-delay: 0.1s; }
+    .equalizer.playing .bar:nth-child(5) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0% { height: 6px; }
+      100% { height: 28px; }
+    }
+
+    .track-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .track-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .progress-area {
+      margin: 18px 0;
+    }
+
+    .progress-bar {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .ctrl-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 8px;
+      border-radius: 50%;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--card-hover);
+      color: var(--accent);
+    }
+
+    .ctrl-btn.active {
+      color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .play-btn {
+      width: 56px;
+      height: 56px;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 1.4rem;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .play-btn:hover {
+      background: var(--accent);
+      color: #0f172a;
+      transform: scale(1.06);
+    }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding: 0 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .volume-row input {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #fbbf24;
+      min-height: 20px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .playlist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .playlist {
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .playlist-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      transition: 0.15s;
+    }
+
+    .playlist-item:hover {
+      background: var(--card-hover);
+      color: var(--text);
+    }
+
+    .playlist-item.active {
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .playlist-item span.name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="radio-container">
+  <div class="header">
+    <div class="station-badge">
+      <span class="live-dot" id="liveDot"></span>
+      <span id="stationStatus">CONNECTING · 連線中</span>
+    </div>
+    <button class="reload-btn" id="reloadBtn" title="重新掃描目前音集">🔄 重新整理</button>
+  </div>
+
+  <!-- 多音集頻道切換區 -->
+  <div class="collections-section">
+    <div class="collections-label">
+      <span>📻 選擇音集頻道</span>
+      <span id="activeColCode"></span>
+    </div>
+    <div class="collections-bar" id="collectionsBar"></div>
+  </div>
+
+  <div class="autoplay-banner" id="autoplayBanner">
+    🔊 音檔已準備就緒，點擊畫面任意處立即開始播放
+  </div>
+
+  <div class="now-playing">
+    <div class="equalizer" id="equalizer">
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+    </div>
+    <div class="track-title" id="trackTitle">正在讀取音集清單...</div>
+    <div class="track-meta" id="trackMeta">請稍候</div>
+  </div>
+
+  <div class="status-msg" id="statusMsg"></div>
+
+  <div class="progress-area">
+    <input type="range" class="progress-bar" id="progressBar" value="0" min="0" max="100" step="0.1" />
+    <div class="time-row">
+      <span id="currentTime">00:00</span>
+      <span id="durationTime">00:00</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="shuffleBtn" title="隨機電台模式">🔀</button>
+    <button class="ctrl-btn" id="prevBtn" title="上一首">⏮️</button>
+    <button class="ctrl-btn play-btn" id="playPauseBtn" title="播放 / 暫停">▶️</button>
+    <button class="ctrl-btn" id="nextBtn" title="下一首">⏭️</button>
+    <button class="ctrl-btn active" id="loopModeBtn" title="循環模式：全部循環">🔁</button>
+  </div>
+
+  <div class="volume-row">
+    <span>🔈</span>
+    <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="0.9" />
+    <span id="volumeText">90%</span>
+  </div>
+
+  <div class="playlist-header">
+    <span id="playlistTitle">節目單（M4A 音檔）</span>
+    <span id="trackCount">0 首</span>
+  </div>
+  <div class="playlist" id="playlistEl"></div>
+</div>
+
+<audio id="audioPlayer" preload="auto"></audio>
+
+<script src="index.js">
+
+</script>
+
+</body>
+</html>
