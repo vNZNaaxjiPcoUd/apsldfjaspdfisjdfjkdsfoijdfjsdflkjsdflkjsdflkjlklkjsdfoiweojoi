@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Items</title>
-    <!-- 加入這兩行來確保各種設備都能抓到圖示 -->
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon192.png">
     <link rel="apple-touch-icon" href="./favicon192.png">
 
@@ -15,130 +14,663 @@
 
     <style>
         :root {
-            --primary: #66bb6a;
-            --primary-dark: #4caf50;
-            --bg: #f1f8f1;
+            --primary: #5cb860;
+            --primary-dark: #3d9442;
+            --primary-soft: #eaf6eb;
+            --bg: #f6f9f6;
             --card: #ffffff;
-            --text: #2c3e2e;
-            --text-light: #7a9e7d;
-            --border: #c8e6c9;
-            --danger: #e57373;
+            --text: #263228;
+            --text-light: #718774;
+            --border: #dceadc;
+            --danger: #e53935;
+            --danger-bg: #fff5f5;
+            --danger-border: #ffcdd2;
             --warning: #ffca28;
             --info-border: #2e7d32;
-            --info-bg: #fefefe;
             --info-text: #1b5e20;
-        } /*--info-bg: #e8f5e9;*/
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { margin: 0; background-color: var(--bg); color: var(--text); overflow-x: hidden; }
-        
+            --shadow-sm: 0 1px 3px rgba(38, 50, 40, 0.06);
+            --shadow-md: 0 8px 24px rgba(38, 50, 40, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
         /* 登入畫面 */
-        #login-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 2000; }
-        .login-card { background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 90%; max-width: 400px; text-align: center; border: 1px solid var(--border); }
-        .login-card h2 { margin-top: 0; color: var(--primary-dark); margin-bottom: 20px; }
-        .login-card .input-group-login { margin-bottom: 15px; text-align: left; }
-        .login-card label { display: block; margin-bottom: 5px; font-weight: bold; color: var(--text-light); font-size: 0.9rem; }
-        .login-card input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; color: var(--text); outline-color: var(--primary); }
-        .login-card button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 6px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            z-index: 2000;
+        }
+        .login-card {
+            background: var(--card);
+            padding: 32px 24px;
+            border-radius: 16px;
+            box-shadow: var(--shadow-md);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .login-card h2 {
+            margin: 0 0 24px 0;
+            color: var(--primary-dark);
+            font-size: 1.4rem;
+        }
+        .login-card .input-group-login {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .login-card label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 0.88rem;
+        }
+        .login-card input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            color: var(--text);
+            outline-color: var(--primary);
+        }
+        .login-card button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 8px;
+        }
         .login-card button:hover { background: var(--primary-dark); }
         .login-card button:disabled { background: var(--border); cursor: not-allowed; }
-        .login-error { color: var(--danger); font-size: 0.9rem; margin-top: 10px; min-height: 20px; }
+        .login-error {
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-top: 12px;
+            min-height: 20px;
+        }
 
         /* Toast 底部輕提示 */
         #toast {
-            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-            background: rgba(44, 62, 46, 0.9); color: white; padding: 12px 24px;
-            border-radius: 50px; font-size: 0.95rem; z-index: 9999;
-            opacity: 0; pointer-events: none; transition: all 0.3s ease;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2); white-space: nowrap; max-width: 90%;
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: rgba(38, 50, 40, 0.92);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            box-shadow: var(--shadow-md);
+            white-space: nowrap;
+            max-width: 90vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        #toast.show { opacity: 1; bottom: 50px; }
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
 
-        /* Custom Dialog (取代 Confirm 和 Prompt) */
-        #custom-dialog-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 3000; display: none; justify-content: center; align-items: center; }
-        .custom-dialog-box { background: var(--card); padding: 25px 20px; border-radius: 12px; width: 90%; max-width: 350px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); display: flex; flex-direction: column; }
-        #custom-dialog-msg { margin-bottom: 20px; font-size: 1.05rem; color: var(--text); white-space: pre-wrap; line-height: 1.4; font-weight: 500; }
-        #custom-dialog-input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 20px; font-size: 1rem; outline-color: var(--primary); display: none; }
-        .custom-dialog-btns { display: flex; justify-content: flex-end; gap: 10px; }
-        .custom-dialog-btns button { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 1rem; font-weight: bold; transition: 0.2s; }
-        #custom-dialog-cancel { background: #e0e0e0; color: var(--text); }
-        #custom-dialog-cancel:hover { background: #d5d5d5; }
+        /* Custom Dialog */
+        #custom-dialog-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .custom-dialog-box {
+            background: var(--card);
+            padding: 24px 20px;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+        }
+        #custom-dialog-msg {
+            margin-bottom: 18px;
+            font-size: 1rem;
+            color: var(--text);
+            white-space: pre-wrap;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+        #custom-dialog-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 16px;
+            outline-color: var(--primary);
+            display: none;
+        }
+        .custom-dialog-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .custom-dialog-btns button {
+            padding: 9px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        #custom-dialog-cancel { background: #eceff1; color: var(--text); }
+        #custom-dialog-cancel:hover { background: #dfe3e6; }
         #custom-dialog-ok { background: var(--primary); color: white; }
         #custom-dialog-ok:hover { background: var(--primary-dark); }
         #custom-dialog-ok.danger { background: var(--danger); }
-        #custom-dialog-ok.danger:hover { background: #d32f2f; }
+        #custom-dialog-ok.danger:hover { background: #c62828; }
+
+        /* 整體版面框架 (支援手機抽屜與電腦雙欄) */
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        #sidebar {
+            position: fixed;
+            top: 0;
+            left: -270px;
+            width: 270px;
+            height: 100vh;
+            background: var(--card);
+            border-right: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
+            transition: left 0.25s ease;
+            z-index: 100;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+        #sidebar.open { left: 0; }
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.05rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            color: var(--primary-dark);
+        }
+        #list-nav {
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 2px;
+        }
+        .list-item {
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text);
+            font-weight: 500;
+            transition: 0.15s;
+        }
+        .list-item:hover { background: var(--primary-soft); }
+        .list-item.active {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+        .list-item.active .delete-btn { color: rgba(255, 255, 255, 0.85); }
+        .close-sidebar {
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-light);
+            padding: 4px 8px;
+        }
+        .close-sidebar:hover { color: var(--danger); }
+
+        .sidebar-footer {
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            margin-top: 10px;
+        }
+        .sidebar-tools {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .sidebar-tools button, .sidebar-action-btn {
+            border: none;
+            padding: 8px 6px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: opacity 0.2s;
+        }
+        .sidebar-tools button:hover, .sidebar-action-btn:hover { opacity: 0.9; }
+
+        /* Content Wrapper */
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
 
         /* Navbar */
-        header { display: flex; align-items: center; background: var(--primary); color: white; padding: 10px 15px; position: sticky; top: 0; z-index: 10; transition: background 0.3s; }
-        header h1 { flex: 1; margin: 0 10px; font-size: 1.2rem; outline: none; padding: 5px; border-bottom: 1px dashed rgba(255,255,255,0.5); }
-        .icon-btn { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; padding: 5px; }
-        .save-btn { background: white; color: var(--primary); border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.3s; }
-        
-        /* Sidebar */
-        #sidebar { position: fixed; top: 0; left: -250px; width: 250px; height: 100vh; background: var(--card); box-shadow: 2px 0 5px rgba(0,0,0,0.1); transition: left 0.3s; z-index: 100; padding: 15px; display: flex; flex-direction: column; }
-        #sidebar.open { left: 0; }
-        .sidebar-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 10px; color: var(--primary-dark); }
-        .list-item { padding: 10px; margin-bottom: 5px; border-radius: 5px; cursor: pointer; background: var(--bg); display: flex; justify-content: space-between; color: var(--text); transition: 0.2s;}
-        .list-item.active { background: var(--primary); color: white; }
-        .close-sidebar { cursor: pointer; font-size: 1.2rem; color: var(--text-light); }
-        .close-sidebar:hover { color: var(--danger); }
-        
-        /* Main Content */
-        main { padding: 15px; max-width: 600px; margin: 0 auto; }
-        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
-        .input-group input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 1rem; color: var(--text); background: var(--card); outline-color: var(--primary); }
-        .input-group button { background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 5px; font-size: 1.2rem; cursor: pointer; transition: 0.2s; }
-        .input-group button:hover { background: var(--primary-dark); }
-        
-        /* Todo List */
-        ul { list-style: none; padding: 0; margin: 0; }
-        .todo-card { background: var(--card); padding: 12px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid transparent; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; transition: 0.2s; user-select: none; border-left: 4px solid transparent; }
-        .todo-card.completed { opacity: 0.7; background: var(--bg); border: 1px dashed var(--border); border-left: 4px solid transparent; }
-        .todo-card.completed .todo-title { text-decoration: line-through; color: var(--text-light); }
-        
-        .todo-card.has-more-info { border-left: 4px solid var(--info-border); background-color: var(--info-bg); }
-        .todo-card.has-more-info .todo-title { color: var(--info-text); font-weight: 600; }
-        .todo-card.completed.has-more-info { border-left: 4px dashed var(--info-border); background-color: var(--bg); }
-        .todo-card.completed.has-more-info .todo-title { color: var(--text-light); font-weight: normal; }
-
-        .drag-handle { color: #b0bec5; font-size: 1.2rem; cursor: grab; padding: 5px; touch-action: none; }
-        .drag-handle:active { cursor: grabbing; }
-        .sortable-ghost { opacity: 0.4; background: var(--border); }
-
-        .checkbox { width: 20px; height: 20px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0; }
-        .todo-info { flex: 1; cursor: pointer; overflow: hidden; }
-        .todo-title { font-size: 1.1rem; font-weight: 500; margin-bottom: 4px; word-break: break-word; transition: color 0.2s; }
-        .todo-time { font-size: 0.8rem; color: var(--text-light); }
-        .delete-btn { color: var(--danger); background: none; border: none; cursor: pointer; font-size: 1.2rem; opacity: 0.7; transition: 0.2s; padding: 5px; }
-        .delete-btn:hover { opacity: 1; }
-        .divider { margin: 20px 0 10px 0; font-size: 0.9rem; font-weight: bold; color: var(--primary-dark); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
-        
-        /* Modal - 調整為全螢幕，並將最大寬度定為 900px */
-        #modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(44, 62, 46, 0.4); z-index: 1000; display: none; justify-content: center; align-items: center; }
-        .modal { background: var(--card); width: 100vw; height: 100vh; max-width: 900px; max-height: none; border-radius: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: none; }
-        .modal-header { padding: 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--bg); color: var(--primary-dark); }
-        .modal-header-left { display: flex; align-items: center; gap: 10px; }
-        .modal-back-btn { background: var(--primary); color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
-        .modal-back-btn:hover { background: var(--primary-dark); }
-        .modal-body { padding: 15px; overflow-y: auto; flex: 1; }
-        .modal-body label { display: block; font-size: 0.9rem; margin-top: 10px; color: var(--text-light); }
-        .modal-body input[type="text"], .modal-body input[type="datetime-local"], .modal-body textarea { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid var(--border); border-radius: 4px; font-size: 1rem; color: var(--text); outline-color: var(--primary); }
-        /*.modal-body textarea { height: 90px; resize: vertical; }*/
-        .modal-body textarea {
-            min-height: 80px;           /* 最小高度維持 80px */
-            field-sizing: content;      /* 讓文字框根據內部文字多寡自動長高 */
-            resize: none;               /* 既然會自動長高，通常就不需要右下角的手動拉伸功能了 */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary);
+            color: white;
+            padding: 10px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
         }
-        .sub-todo-list { margin-top: 10px; border: 1px solid var(--border); border-radius: 5px; padding: 10px; background: var(--bg); }
-        .sub-item-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: center; padding: 5px; background: var(--card); border-radius: 4px; border: 1px solid var(--border); border-left: 4px solid transparent; }
-        
-        .sub-item-row.has-more-info { border-left: 4px solid var(--info-border); background-color: var(--info-bg); }
-        .sub-item-row.has-more-info .sub-title-text { color: var(--info-text); font-weight: 600; }
-        
-        #overlay-bg { position: fixed; top:0; left:0; width: 100vw; height: 100vh; background: rgba(44, 62, 46, 0.3); z-index: 50; display: none; }
+        header h1 {
+            flex: 1;
+            margin: 0;
+            font-size: 1.15rem;
+            text-align: center;
+            outline: none;
+            padding: 4px 6px;
+            border-radius: 4px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.5);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        header h1:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-bottom-style: solid;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.35rem;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-btn:hover { background: rgba(255, 255, 255, 0.15); }
+        .save-btn {
+            background: white;
+            color: var(--primary-dark);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        /* Main Content */
+        main {
+            padding: 20px 16px 60px 16px;
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 11px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 16px;
+            color: var(--text);
+            background: var(--card);
+            box-shadow: var(--shadow-sm);
+            outline-color: var(--primary);
+        }
+        .input-group button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 18px;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: background 0.2s;
+        }
+        .input-group button:hover { background: var(--primary-dark); }
+
+        /* Todo List & Cards */
+        ul { list-style: none; padding: 0; margin: 0; }
+        .todo-card {
+            background: var(--card);
+            padding: 12px 14px;
+            border-radius: 10px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            border-left: 4px solid transparent;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.2s;
+            user-select: none;
+        }
+        .todo-card:hover {
+            box-shadow: 0 3px 8px rgba(38, 50, 40, 0.09);
+        }
+
+        /* 有細節或子項目 */
+        .todo-card.has-more-info {
+            border-left-color: var(--info-border);
+        }
+        .todo-card.has-more-info .todo-title {
+            color: var(--info-text);
+            font-weight: 600;
+        }
+
+        /* 到期或過期未完成 (含子項目過期) - 紅色提示 */
+        .todo-card.overdue {
+            background-color: var(--danger-bg);
+            border-color: var(--danger-border);
+            border-left: 4px solid var(--danger);
+        }
+        .todo-card.overdue .todo-title {
+            color: #b71c1c;
+            font-weight: 600;
+        }
+
+        /* 已完成狀態 */
+        .todo-card.completed {
+            opacity: 0.65;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px dashed var(--border);
+            border-left: 4px solid transparent;
+            box-shadow: none;
+        }
+        .todo-card.completed .todo-title {
+            text-decoration: line-through;
+            color: var(--text-light);
+            font-weight: normal;
+        }
+        .todo-card.completed.has-more-info {
+            border-left: 4px dashed var(--info-border);
+        }
+
+        .drag-handle {
+            color: #b0bec5;
+            font-size: 1.15rem;
+            cursor: grab;
+            padding: 4px 2px;
+            touch-action: none;
+        }
+        .drag-handle:active { cursor: grabbing; }
+        .sortable-ghost { opacity: 0.4; background: var(--primary-soft); }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--primary);
+            flex-shrink: 0;
+        }
+        .todo-info {
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+            overflow: hidden;
+            padding: 2px 0;
+        }
+        .todo-title {
+            font-size: 1.02rem;
+            font-weight: 500;
+            word-break: break-word;
+            transition: color 0.2s;
+        }
+        /* 細節備註單行預覽 */
+        .todo-detail {
+            font-size: 0.84rem;
+            color: var(--text-light);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .todo-time-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 5px;
+        }
+        .todo-time {
+            display: inline-block;
+            font-size: 0.78rem;
+            color: var(--text-light);
+            background: var(--bg);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+        .todo-time.overdue {
+            color: var(--danger);
+            background: #ffebee;
+            font-weight: 600;
+        }
+
+        .delete-btn {
+            color: var(--text-light);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: color 0.2s, background 0.2s;
+            padding: 6px 8px;
+            border-radius: 6px;
+        }
+        .delete-btn:hover {
+            color: var(--danger);
+            background: #ffebee;
+        }
+
+        .divider {
+            margin: 24px 0 12px 0;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: var(--text-light);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+        }
+
+        /* Modal - 手機全螢幕 / 電腦置中卡片 */
+        #modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(38, 50, 40, 0.45);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal {
+            background: var(--card);
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg);
+            color: var(--primary-dark);
+        }
+        .modal-header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .modal-back-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .modal-back-btn:hover { background: var(--primary-dark); }
+        .modal-body {
+            padding: 16px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .modal-body label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 14px;
+            color: var(--text-light);
+        }
+        .modal-body label:first-child { margin-top: 0; }
+        .modal-body input[type="text"],
+        .modal-body input[type="datetime-local"],
+        .modal-body textarea {
+            width: 100%;
+            padding: 10px 12px;
+            margin-top: 6px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            color: var(--text);
+            background: var(--card);
+            outline-color: var(--primary);
+        }
+        .modal-body textarea {
+            min-height: 90px;
+            field-sizing: content;
+            resize: vertical;
+        }
+        .sub-todo-list {
+            margin-top: 8px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            background: var(--bg);
+        }
+        .sub-item-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+            padding: 8px 10px;
+            background: var(--card);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            border-left: 4px solid transparent;
+        }
+        .sub-item-row:last-child { margin-bottom: 0; }
+        .sub-item-row.has-more-info { border-left-color: var(--info-border); }
+        .sub-item-row.has-more-info .sub-title-text {
+            color: var(--info-text);
+            font-weight: 600;
+        }
+        .sub-item-row.overdue {
+            background-color: var(--danger-bg);
+            border-color: var(--danger-border);
+            border-left: 4px solid var(--danger);
+        }
+        .sub-item-row.overdue .sub-title-text {
+            color: #b71c1c;
+            font-weight: 600;
+        }
+
+        #overlay-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(38, 50, 40, 0.35);
+            z-index: 50;
+            display: none;
+        }
+
+        /* 電腦版寬螢幕自適應 */
+        @media (min-width: 840px) {
+            #sidebar {
+                position: sticky;
+                left: 0;
+                box-shadow: none;
+                flex-shrink: 0;
+            }
+            .mobile-only { display: none !important; }
+            #overlay-bg { display: none !important; }
+            main { padding: 28px 24px 60px 24px; }
+            .modal {
+                width: 90vw;
+                max-width: 680px;
+                height: auto;
+                max-height: 88vh;
+                border-radius: 16px;
+                box-shadow: var(--shadow-md);
+                border: 1px solid var(--border);
+            }
+        }
     </style>
-    
+
     <script>
-        // --- 覆寫原生 alert 為 Toast ---
         let toastTimer;
         window.alert = function(msg) {
             const toast = document.getElementById('toast');
@@ -154,8 +686,7 @@
             window.alert(msg);
         }
 
-        // --- 實作自訂的 Confirm 與 Prompt (非同步 Promise) ---
-        function showCustomDialog({ msg, isPrompt = false, okText = "確定", cancelText = "取消", danger = false, inputType = "text" }) {
+function showCustomDialog({ msg, isPrompt = false, okText = "確定", cancelText = "取消", danger = false, inputType = "text" }) {
             return new Promise(resolve => {
                 const overlay = document.getElementById('custom-dialog-overlay');
                 const msgEl = document.getElementById('custom-dialog-msg');
@@ -165,10 +696,15 @@
 
                 msgEl.innerText = msg;
                 btnCancel.innerText = cancelText;
-                btnOk.innerText = okText;
-                
-                if (danger) btnOk.classList.add('danger');
-                else btnOk.classList.remove('danger');
+
+                if (okText === null || okText === '') {
+                    btnOk.style.display = 'none';
+                } else {
+                    btnOk.style.display = 'inline-block';
+                    btnOk.innerText = okText;
+                    if (danger) btnOk.classList.add('danger');
+                    else btnOk.classList.remove('danger');
+                }
 
                 if (isPrompt) {
                     inputEl.style.display = 'block';
@@ -189,9 +725,9 @@
                 };
 
                 btnCancel.onclick = () => { cleanup(); resolve(null); };
-                btnOk.onclick = () => { 
-                    cleanup(); 
-                    resolve(isPrompt ? inputEl.value : true); 
+                btnOk.onclick = () => {
+                    cleanup();
+                    resolve(isPrompt ? inputEl.value : true);
                 };
                 inputEl.onkeydown = (e) => {
                     if (e.key === 'Enter') {
@@ -218,7 +754,6 @@
             else if (currentUrl.includes('?')) dbId = currentUrl.split('?')[1].split('&')[0];
 
             const manifestName = dbId ? dbId : "事項";
-            //const startUrl = new URL(`./index.html${dbId ? '?id=' + dbId : ''}`, currentUrl).href;
             const startUrl = new URL(`./index.html${dbId ? '?' + dbId : ''}`, currentUrl).href;
             const icon192Url = new URL('./favicon192.png', currentUrl).href;
             const icon512Url = new URL('./favicon512.png', currentUrl).href;
@@ -229,22 +764,19 @@
                 "description": `(${manifestName})`,
                 "start_url": startUrl,
                 "display": "standalone",
-                "background_color": "#f1f8f1",
-                "theme_color": "#66bb6a",
+                "background_color": "#f6f9f6",
+                "theme_color": "#5cb860",
                 "icons": [
                     { "src": icon192Url, "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
                     { "src": icon512Url, "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
                 ]
             };
-            const stringManifest = JSON.stringify(manifest);
-            const blob = new Blob([stringManifest], { type: 'application/json' });
-            const manifestURL = URL.createObjectURL(blob);
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
             const link = document.createElement('link');
             link.rel = 'manifest';
-            link.href = manifestURL;
+            link.href = URL.createObjectURL(blob);
             document.head.appendChild(link);
         })();
-
     </script>
 </head>
 <body>
@@ -264,14 +796,14 @@
 
     <div id="login-screen">
         <div class="login-card">
-            <h2>🔒 項目</h2>
+            <h2>🔒 項目清單</h2>
             <div class="input-group-login">
                 <label>帳號</label>
-                <input type="text" id="login-db-name" placeholder="輸入帳號" onkeydown="if(event.key === 'Enter') document.getElementById('login-password').focus()">
+                <input type="text" id="login-db-name" placeholder="輸入帳號" autocomplete="off" onkeydown="if(event.key === 'Enter') document.getElementById('login-password').focus()">
             </div>
             <div class="input-group-login">
                 <label>密碼</label>
-                <input type="password" id="login-password" placeholder="輸入密碼" onkeydown="if(event.key === 'Enter') attemptLogin()">
+                <input type="password" id="login-password" placeholder="輸入密碼" autocomplete="off" onkeydown="if(event.key === 'Enter') attemptLogin()">
             </div>
             <button id="login-btn" onclick="attemptLogin()">登入</button>
             <div id="login-error" class="login-error"></div>
@@ -279,51 +811,56 @@
     </div>
 
     <div id="app-container" style="display: none;">
-        
         <div id="overlay-bg" onclick="toggleSidebar()"></div>
 
-        <aside id="sidebar">
-            <div class="sidebar-header">
-                切換清單
-                <span class="close-sidebar" onclick="toggleSidebar()">✕</span>
-            </div>
-            <ul id="list-nav"></ul>
-            
-            <div style="padding: 10px 0; border-top: 1px solid var(--border); margin-top: auto;">
-                <div style="display: flex; gap: 5px; margin-bottom: 10px;">
-                    <button onclick="exportData()" style="flex: 1; background: var(--primary); color: white; border: none; padding: 8px; border-radius: 5px; cursor: pointer; font-weight: bold;">📥 備份</button>
-                    <button onclick="copyData()" style="flex: 1; background: #29b6f6; color: white; border: none; padding: 8px; border-radius: 5px; cursor: pointer; font-weight: bold;">📋 複製</button>
-                    <button onclick="document.getElementById('import-file').click()" style="flex: 1; background: var(--info-border); color: white; border: none; padding: 8px; border-radius: 5px; cursor: pointer; font-weight: bold;">📤 復原</button>
-                    <input type="file" id="import-file" style="display: none;" accept=".json" onchange="importData(event)">
+        <div class="app-layout">
+            <aside id="sidebar">
+                <div class="sidebar-header">
+                    <span>切換清單</span>
+                    <span class="close-sidebar mobile-only" onclick="toggleSidebar()">✕</span>
                 </div>
-                <button onclick="changePassword()" style="width: 100%; background: var(--warning); color: var(--text); border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold;">🔑 修改密碼</button>
+                <ul id="list-nav"></ul>
+
+                <div class="sidebar-footer">
+                    <div class="input-group" style="margin-bottom: 12px;">
+                        <input type="text" id="new-list-name" placeholder="新增分類..." onkeydown="if(event.key === 'Enter') addNewList()">
+                        <button onclick="addNewList()" style="padding: 0 14px; font-size: 1.15rem;">+</button>
+                    </div>
+                    <div class="sidebar-tools">
+                        <button onclick="exportData()" style="background: var(--primary); color: white;">📥 備份</button>
+                        <button onclick="copyData()" style="background: #29b6f6; color: white;">📋 複製</button>
+                        <button onclick="document.getElementById('import-file').click()" style="background: var(--info-border); color: white;">📤 復原</button>
+                        <input type="file" id="import-file" style="display: none;" accept=".json" onchange="importData(event)">
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <button class="sidebar-action-btn" onclick="changePassword()" style="flex: 2; background: var(--warning); color: var(--text);">🔑 修改密碼</button>
+                        <button class="sidebar-action-btn" onclick="logout()" style="flex: 1; background: #eceff1; color: var(--text);">登出</button>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="content-wrapper">
+                <header>
+                    <button class="icon-btn mobile-only" onclick="toggleSidebar()">☰</button>
+                    <h1 id="main-title" contenteditable="true" onblur="updateListName()">載入中...</h1>
+                    <button class="icon-btn" onclick="refreshData()" title="重新載入" style="font-size: 1.1rem;">🔄</button>
+                    <button class="save-btn" onclick="forceSave()">已同步</button>
+                </header>
+
+                <main>
+                    <div class="input-group">
+                        <input type="text" id="new-item-title" placeholder="新增待辦項目..." onkeydown="if(event.key === 'Enter') addNewItem()">
+                        <button onclick="addNewItem()">+</button>
+                    </div>
+
+                    <ul id="todo-list"></ul>
+                    <div class="divider">已完成</div>
+                    <ul id="done-list"></ul>
+                </main>
             </div>
+        </div>
 
-            <div class="input-group" style="margin-top: 10px; margin-bottom: 0;">
-                <input type="text" id="new-list-name" placeholder="新增分類..." onkeydown="if(event.key === 'Enter') addNewList()">
-                <button onclick="addNewList()">+</button>
-            </div>
-        </aside>
-
-        <header>
-            <button class="icon-btn" onclick="toggleSidebar()">☰</button>
-            <h1 id="main-title" contenteditable="true" onblur="updateListName()">載入中...</h1>
-            <button class="icon-btn" onclick="refreshData()" title="重新載入" style="font-size: 1.1rem; margin-right: 5px;">🔄</button>
-            <button class="save-btn" onclick="forceSave()">最新</button>
-        </header>
-
-        <main>
-            <div class="input-group">
-                <input type="text" id="new-item-title" placeholder="新增項目..." onkeydown="if(event.key === 'Enter') addNewItem()">
-                <button onclick="addNewItem()">+</button>
-            </div>
-            
-            <ul id="todo-list"></ul>
-            <div class="divider">已完成</div>
-            <ul id="done-list"></ul>
-        </main>
-
-        <div id="modal-overlay">
+        <div id="modal-overlay" onclick="if(event.target === this) closeModal()">
             <div class="modal">
                 <div class="modal-header">
                     <div class="modal-header-left">
@@ -334,28 +871,26 @@
                 </div>
                 <div class="modal-body">
                     <label>標題</label>
-                    <input type="text" id="modal-title" onchange="updateItemData()">
-                    
-                    <label>時間</label>
-                    <input type="datetime-local" id="modal-time" onchange="updateItemData()">
-                    
-                    <label>細節</label>
-                    <textarea id="modal-details" onchange="updateItemData()"></textarea>
-                    
+                    <input type="text" id="modal-title" oninput="updateItemData()">
+
+                    <label>到期時間</label>
+                    <input type="datetime-local" id="modal-time" oninput="updateItemData()" onchange="updateItemData()">
+
+                    <label>細節備註</label>
+                    <textarea id="modal-details" placeholder="輸入補充說明..." oninput="updateItemData()"></textarea>
+
                     <label>子項目</label>
                     <div class="sub-todo-list">
                         <div class="input-group" style="margin-bottom: 10px;">
                             <input type="text" id="new-sub-title" placeholder="新增子項目..." onkeydown="if(event.key === 'Enter') addSubItem()">
-                            <button onclick="addSubItem()">+</button>
+                            <button onclick="addSubItem()" style="padding: 0 14px; font-size: 1.15rem;">+</button>
                         </div>
                         <ul id="modal-sub-list"></ul>
                     </div>
                 </div>
             </div>
         </div>
-
     </div>
-
 
 </body>
 </html>
