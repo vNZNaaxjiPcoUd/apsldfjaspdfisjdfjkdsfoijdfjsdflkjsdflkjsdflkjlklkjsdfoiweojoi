@@ -400,12 +400,57 @@
         const videoSelector = document.getElementById("videoSelector");
         const idShow = document.getElementById("IDShow");
 
+        // 本地記憶鍵值設定
+        const STORAGE_HISTORY_KEY = "green_playlist_progress_v1";
+        const STORAGE_LAST_LIST_KEY = "green_playlist_last_id_v1";
+
         var player = null;
         var apiReady = false;
         var currentPlaylistTitle = "綠韻清單播放器";
         var lastPlaylistSignature = "";
         var consecutiveErrors = 0;
         var loadCheckTimer = null;
+        var pendingRestorePlaylistId = null;
+
+        // 讀取所有清單的播放紀錄
+        function getAllProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        // 儲存指定清單最後播放的影片 ID 與序號
+        function savePlaylistProgress(listId, videoId, index) {
+            if (!listId) return;
+            try {
+                localStorage.setItem(STORAGE_LAST_LIST_KEY, listId);
+                const history = getAllProgress();
+                history[listId] = {
+                    videoId: videoId || "",
+                    index: typeof index === "number" ? index : 0,
+                    updatedAt: Date.now()
+                };
+                localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(history));
+            } catch (e) {}
+        }
+
+        // 取得指定清單的上次播放紀錄
+        function getSavedProgressForPlaylist(listId) {
+            if (!listId) return null;
+            const history = getAllProgress();
+            return history[listId] || null;
+        }
+
+        function getLastPlayedPlaylistId() {
+            try {
+                return localStorage.getItem(STORAGE_LAST_LIST_KEY) || "";
+            } catch (e) {
+                return "";
+            }
+        }
 
         // 解析網址或純 ID（相容 ?list=PL...、?https://...list=PL... 與純 ID）
         function extractPlaylistId(rawInput) {
@@ -417,26 +462,24 @@
                 decoded = rawInput.trim();
             }
 
-            // 優先匹配 list= 參數（包含位於字串開頭或 ? / & 之後）
             const listMatch = decoded.match(/(?:^|[?&])list=([a-zA-Z0-9_-]+)/);
             if (listMatch && listMatch[1]) {
                 return listMatch[1];
             }
 
-            // 若包含網址格式但沒有 list= 參數，視為無效清單網址
             if (/https?:\/\//i.test(decoded) || decoded.includes('/') || decoded.includes('?')) {
                 return '';
             }
 
-            // 若直接輸入純 ID，萃取出合法的 ID 字元
             const idMatch = decoded.match(/([a-zA-Z0-9_-]{10,})/);
             return idMatch ? idMatch[1] : '';
         }
 
-        // 取得網址中的初始參數
+        // 決定初始清單：網址參數 > 上次記憶的清單 > 預設清單
         var queryStr = window.location.search.substring(1).trim();
         var parsedFromUrl = extractPlaylistId(queryStr);
-        var playlistId = parsedFromUrl ? parsedFromUrl : 'PLKHOrivMF3zI';
+        var rememberedListId = getLastPlayedPlaylistId();
+        var playlistId = parsedFromUrl || rememberedListId || 'PLKHOrivMF3zI';
 
         if (parsedFromUrl) {
             playlistInput.value = decodeURIComponent(queryStr);
@@ -452,6 +495,8 @@
             clearTimeout(loadCheckTimer);
             lastPlaylistSignature = "";
             consecutiveErrors = 0;
+            pendingRestorePlaylistId = null;
+
             if (!keepPlaylistId) {
                 playlistId = "";
             }
@@ -484,10 +529,53 @@
             }
         }
 
+        // 檢查並跳轉至該清單上回播放的影片（回傳 true 表示已觸發跳轉）
+        function restoreSavedVideoIfNeeded() {
+            if (!pendingRestorePlaylistId || pendingRestorePlaylistId !== playlistId) {
+                return false;
+            }
+            if (!player || typeof player.getPlaylist !== 'function') {
+                return false;
+            }
+
+            const playlist = player.getPlaylist();
+            if (!playlist || playlist.length === 0) {
+                return false;
+            }
+
+            // 標記已完成檢查，避免重複觸發
+            const targetListId = pendingRestorePlaylistId;
+            pendingRestorePlaylistId = null;
+
+            const saved = getSavedProgressForPlaylist(targetListId);
+            if (!saved) {
+                return false;
+            }
+
+            // 優先依據影片 ID 尋找在清單中的最新位置，其次使用原本序號
+            let targetIndex = -1;
+            if (saved.videoId) {
+                targetIndex = playlist.indexOf(saved.videoId);
+            }
+            if (targetIndex === -1 && typeof saved.index === "number" && saved.index >= 0 && saved.index < playlist.length) {
+                targetIndex = saved.index;
+            }
+
+            if (targetIndex > 0 || (targetIndex === 0 && player.getPlaylistIndex() !== 0)) {
+                statusText.innerText = "續播上次曲目：第 " + (targetIndex + 1) + " 首...";
+                videoSelector.value = targetIndex;
+                player.playVideoAt(targetIndex);
+                return true;
+            }
+
+            return false;
+        }
+
         // 建立全新播放器實例載入指定清單（一次到位，不殘留舊狀態）
         function createPlayerWithPlaylist(targetPlaylistId) {
             destroyCurrentPlayer("正在載入清單...", true);
             playlistId = targetPlaylistId;
+            pendingRestorePlaylistId = targetPlaylistId;
 
             if (!apiReady) return;
 
@@ -544,14 +632,18 @@
             }
 
             fetchPlaylistTitle(playlistId);
-            event.target.playVideo();
+
+            // 若無上次紀錄或已在目標曲目，直接開始播放
+            const jumped = restoreSavedVideoIfNeeded();
+            if (!jumped) {
+                event.target.playVideo();
+            }
         }
 
         function onPlayerError(event) {
             consecutiveErrors++;
             const playlist = (player && typeof player.getPlaylist === 'function') ? player.getPlaylist() : null;
 
-            // 若清單內有部分曲目遭刪除或設為私人，自動跳至下一首（最多連續略過 10 首）
             if (playlist && playlist.length > 1 && consecutiveErrors < Math.min(10, playlist.length)) {
                 statusText.innerText = "此曲目無法播放，自動跳下一首...";
                 player.nextVideo();
@@ -591,6 +683,11 @@
                     updateSelector();
                 }
 
+                // 若尚未還原上次播放的影片，優先執行跳轉，避免把第 1 首誤存為進度
+                if (restoreSavedVideoIfNeeded()) {
+                    return;
+                }
+
                 if (event.data == YT.PlayerState.CUED) {
                     player.playVideo();
                     return;
@@ -617,6 +714,11 @@
 
                 if (idShow) {
                     idShow.innerText = currentVideoId;
+                }
+
+                // 記憶當前播放清單與正在播放的影片
+                if (playlistId && currentVideoId !== "未知 ID") {
+                    savePlaylistProgress(playlistId, currentVideoId, currentIndex);
                 }
 
                 var title = (videoData && videoData.title) ? videoData.title : ("正在播放第 " + (currentIndex + 1) + " 部");
@@ -711,9 +813,7 @@
                         loadPlaylistFromInput();
                         return;
                     }
-                } catch (err) {
-                    // 若瀏覽器權限阻擋，改為自動聚焦並全選方便手動貼上
-                }
+                } catch (err) {}
             }
             playlistInput.focus();
             playlistInput.select();
@@ -741,7 +841,6 @@
                 }
             }
 
-            // 備援複製機制（支援非 HTTPS 或本機開啟）
             if (!copied) {
                 const tempArea = document.createElement('textarea');
                 tempArea.value = shareUrl;
@@ -805,10 +904,12 @@
         }
 
         function jumpToVideo(index) {
+            pendingRestorePlaylistId = null;
             if (player) player.playVideoAt(parseInt(index, 10));
         }
 
         function shuffleAndPlay() {
+            pendingRestorePlaylistId = null;
             if (!player) return;
             player.setShuffle(true);
             player.playVideoAt(0);
@@ -879,8 +980,14 @@
         idShow.addEventListener('click', cpyID);
         document.getElementById('audioOnlyBtn').addEventListener('click', toggleAudioOnly);
         document.getElementById('playPauseBtn').addEventListener('click', togglePlayPause);
-        document.getElementById('dwonBtn').addEventListener('click', function() { if (player) player.nextVideo(); });
-        document.getElementById('upBtn').addEventListener('click', function() { if (player) player.previousVideo(); });
+        document.getElementById('dwonBtn').addEventListener('click', function() {
+            pendingRestorePlaylistId = null;
+            if (player) player.nextVideo();
+        });
+        document.getElementById('upBtn').addEventListener('click', function() {
+            pendingRestorePlaylistId = null;
+            if (player) player.previousVideo();
+        });
         document.getElementById('playBtn').addEventListener('click', shuffleAndPlay);
         videoSelector.addEventListener('change', function() { jumpToVideo(this.value); });
 
