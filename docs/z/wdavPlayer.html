@@ -21,7 +21,7 @@
       border-radius: 12px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       text-align: center;
     }
     h1 {
@@ -41,20 +41,41 @@
     .status {
       font-size: 0.9rem;
       color: #90caf9;
-      min-height: 1.2em;
-      margin-bottom: 12px;
+      min-height: 1.4em;
+      margin-bottom: 14px;
+      line-height: 1.4;
     }
-    button {
+    .warn {
+      color: #ffb74d;
+    }
+    .copied {
+      color: #81c784;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button, a.btn {
       background: #2b579a;
       color: #fff;
       border: none;
-      padding: 8px 16px;
+      padding: 8px 14px;
       border-radius: 6px;
       cursor: pointer;
       font-size: 0.9rem;
+      text-decoration: none;
+      display: inline-block;
     }
-    button:hover {
+    button:hover, a.btn:hover {
       background: #3a6fc0;
+    }
+    a.btn-secondary, button.btn-secondary {
+      background: #37474f;
+    }
+    a.btn-secondary:hover, button.btn-secondary:hover {
+      background: #455a64;
     }
   </style>
 </head>
@@ -69,33 +90,109 @@
     </audio>
 
     <div id="status" class="status">準備就緒，請按播放鍵</div>
-    <button id="reloadBtn" type="button">重新連線串流</button>
+
+    <div class="actions">
+      <button id="reloadBtn" type="button">重新連線</button>
+      <button id="copyUrlBtn" class="btn-secondary" type="button">複製網址</button>
+      <button id="downloadM3uBtn" class="btn-secondary" type="button">下載 .m3u 清單</button>
+      <a id="directHttpLink" class="btn btn-secondary" href="http://audio-mp3.ibiblio.org:8000/wdav-112k" target="_blank" rel="noopener">
+        以 HTTP 新視窗開啟
+      </a>
+    </div>
   </div>
 
   <script>
     const player = document.getElementById('radioPlayer');
     const statusEl = document.getElementById('status');
     const reloadBtn = document.getElementById('reloadBtn');
+    const copyUrlBtn = document.getElementById('copyUrlBtn');
+    const downloadM3uBtn = document.getElementById('downloadM3uBtn');
     const streamUrl = 'http://audio-mp3.ibiblio.org:8000/wdav-112k';
+    const isHttpsPage = location.protocol === 'https:';
+    let copyTimer = null;
+
+    if (isHttpsPage) {
+      statusEl.innerHTML = '<span class="warn">目前為 HTTPS 頁面：瀏覽器可能封鎖 http:// 串流，若無法播放請改用「複製網址」、「下載 .m3u 清單」或「以 HTTP 新視窗開啟」。</span>';
+    }
 
     player.addEventListener('loadstart', () => {
+      statusEl.className = 'status';
       statusEl.textContent = '正在連線串流...';
     });
+
     player.addEventListener('playing', () => {
+      statusEl.className = 'status';
       statusEl.textContent = '正在播放中';
     });
+
     player.addEventListener('pause', () => {
+      statusEl.className = 'status';
       statusEl.textContent = '已暫停';
     });
+
     player.addEventListener('error', () => {
-      statusEl.textContent = '無法播放或串流中斷，請檢查網路或混合內容限制';
+      statusEl.className = 'status warn';
+      if (isHttpsPage) {
+        statusEl.textContent = '遭 HTTPS 混合內容限制阻擋，無法在頁面內直接播放。請改用「複製網址」、「下載 .m3u 清單」或「以 HTTP 新視窗開啟」。';
+      } else {
+        statusEl.textContent = '無法播放或串流中斷，請檢查網路或按「重新連線」。';
+      }
     });
 
     reloadBtn.addEventListener('click', () => {
+      statusEl.className = 'status';
       statusEl.textContent = '重新載入串流...';
       player.src = `${streamUrl}?t=${Date.now()}`;
       player.load();
       player.play().catch(() => {});
+    });
+
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (!ok) {
+        throw new Error('execCommand copy failed');
+      }
+    }
+
+    copyUrlBtn.addEventListener('click', async () => {
+      try {
+        await copyTextToClipboard(streamUrl);
+        copyUrlBtn.textContent = '已複製！';
+        statusEl.className = 'status copied';
+        statusEl.textContent = `已複製串流網址：${streamUrl}`;
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyUrlBtn.textContent = '複製網址';
+        }, 2000);
+      } catch (err) {
+        statusEl.className = 'status warn';
+        statusEl.textContent = '無法自動複製，請手動選取上方網址複製';
+      }
+    });
+
+    downloadM3uBtn.addEventListener('click', () => {
+      const m3uContent = `#EXTM3U\n#EXTINF:-1,WDAV 112k\n${streamUrl}\n`;
+      const blob = new Blob([m3uContent], { type: 'audio/x-mpegurl;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'wdav-112k.m3u';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   </script>
 </body>
