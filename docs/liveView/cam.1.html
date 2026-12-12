@@ -94,8 +94,13 @@
             <button class="fullscreen-btn" onclick="toggleFullscreen('video-FLH')">全螢幕</button>
         </div>
     </div>
-
-    <script src="cam.1.org.js">
+    <script>
+        const camosConfig = [
+            { id: 'FLH', url: 'https://sm.jwint.net/CamFLH/whep' },
+        ];
+        window['camosConfig'] = camosConfig;
+    </script>
+    <script src="cam.1.js">
 
     </script>
 </body>
