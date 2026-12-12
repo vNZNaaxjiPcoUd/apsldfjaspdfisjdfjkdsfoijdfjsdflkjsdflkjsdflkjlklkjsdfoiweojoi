@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WDAV 112k 網路廣播播放器</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #121212;
+      color: #f5f5f5;
+    }
+    .player-card {
+      background: #1e1e1e;
+      padding: 24px 28px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+    .stream-url {
+      font-size: 0.8rem;
+      color: #aaa;
+      word-break: break-all;
+      margin-bottom: 18px;
+    }
+    audio {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .status {
+      font-size: 0.9rem;
+      color: #90caf9;
+      min-height: 1.2em;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #2b579a;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover {
+      background: #3a6fc0;
+    }
+  </style>
+</head>
+<body>
+  <div class="player-card">
+    <h1>WDAV 112k 串流播放</h1>
+    <div class="stream-url">http://audio-mp3.ibiblio.org:8000/wdav-112k</div>
+
+    <audio id="radioPlayer" controls preload="none">
+      <source src="http://audio-mp3.ibiblio.org:8000/wdav-112k" type="audio/mpeg" />
+      你的瀏覽器不支援 HTML5 音訊播放。
+    </audio>
+
+    <div id="status" class="status">準備就緒，請按播放鍵</div>
+    <button id="reloadBtn" type="button">重新連線串流</button>
+  </div>
+
+  <script>
+    const player = document.getElementById('radioPlayer');
+    const statusEl = document.getElementById('status');
+    const reloadBtn = document.getElementById('reloadBtn');
+    const streamUrl = 'http://audio-mp3.ibiblio.org:8000/wdav-112k';
+
+    player.addEventListener('loadstart', () => {
+      statusEl.textContent = '正在連線串流...';
+    });
+    player.addEventListener('playing', () => {
+      statusEl.textContent = '正在播放中';
+    });
+    player.addEventListener('pause', () => {
+      statusEl.textContent = '已暫停';
+    });
+    player.addEventListener('error', () => {
+      statusEl.textContent = '無法播放或串流中斷，請檢查網路或混合內容限制';
+    });
+
+    reloadBtn.addEventListener('click', () => {
+      statusEl.textContent = '重新載入串流...';
+      player.src = `${streamUrl}?t=${Date.now()}`;
+      player.load();
+      player.play().catch(() => {});
+    });
+  </script>
+</body>
+</html>
