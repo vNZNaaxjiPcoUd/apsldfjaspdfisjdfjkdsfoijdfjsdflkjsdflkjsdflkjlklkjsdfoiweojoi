@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LiveView</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #121212;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+        }
+        /* 單支攝影機滿版佈局；若改為 4 支上下排列可設為 repeat(4, 1fr) */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+            width: 100dvw;
+            height: 100dvh;
+            gap: 4px;
+            padding: 4px;
+        }
+        .cam-box {
+            position: relative;
+            background-color: #000;
+            border: 1px solid #2d2d2d;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .cam-title {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            z-index: 10;
+            pointer-events: none;
+            letter-spacing: 1px;
+        }
+        .status {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: #ffb74d;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.55);
+            padding: 4px 10px;
+            border-radius: 4px;
+            z-index: 10;
+        }
+        .fullscreen-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.25);
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            z-index: 10;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.45);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="cam-box" id="box-FLH">
+            <div class="cam-title">前左</div>
+            <div class="status" id="status-FLH">連線中...</div>
+            <video id="video-FLH" autoplay controls playsinline muted></video>
+            <button class="fullscreen-btn" onclick="toggleFullscreen('video-FLH')">全螢幕</button>
+        </div>
+    </div>
+
+    <script>
+        const camosConfig = [
+            { id: 'FLH', url: 'https://sm.jwint.net/CamFLH/whep' },
+        ];
+
+        const camInstances = {};
+
+        async function connectCam(cam) {
+            const videoEl = document.getElementById(`video-${cam.id}`);
+            const statusEl = document.getElementById(`status-${cam.id}`);
+            
+            let pc = null;
+            let isReconnecting = false;
+
+            function reconnect() {
+                if (isReconnecting) return;
+                isReconnecting = true;
+
+                if (pc) {
+                    pc.onconnectionstatechange = null;
+                    pc.oniceconnectionstatechange = null;
+                    pc.close();
+                    pc = null;
+                }
+                statusEl.style.color = '#ffb74d';
+                statusEl.innerText = "重新連線中...";
+                
+                setTimeout(() => {
+                    console.log(`[${cam.id}] 正在嘗試重新連線...`);
+                    connectCam(cam);
+                }, 2000);
+            }
+
+            camInstances[cam.id] = {
+                reconnect: reconnect,
+                videoEl: videoEl,
+                getPC: () => pc
+            };
+
+            try {
+                pc = new RTCPeerConnection({
+                    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                });
+
+                pc.onconnectionstatechange = () => {
+                    if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+                        console.warn(`[${cam.id}] WebRTC 連線異常 (${pc.connectionState})`);
+                        reconnect();
+                    }
+                };
+
+                pc.oniceconnectionstatechange = () => {
+                    if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+                        console.warn(`[${cam.id}] ICE 連線異常 (${pc.iceConnectionState})`);
+                        reconnect();
+                    }
+                };
+
+                videoEl.onstalled = () => {
+                    console.warn(`[${cam.id}] 畫面資料流卡頓，嘗試喚醒...`);
+                    videoEl.play().catch(e => console.error(`[${cam.id}] 喚醒失敗:`, e));
+                };
+
+                pc.ontrack = (event) => {
+                    if (videoEl.srcObject !== event.streams[0]) {
+                        videoEl.srcObject = event.streams[0];
+                        statusEl.style.color = '#66bb6a';
+                        statusEl.innerText = "● 實時";
+                        videoEl.play().catch(() => {});
+                    }
+                };
+
+                pc.addTransceiver('video', { direction: 'recvonly' });
+                pc.addTransceiver('audio', { direction: 'recvonly' });
+
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+
+                const response = await fetch(cam.url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/sdp',
+                        'Authorization': 'Basic ' + btoa('nn:870824020917')
+                    },
+                    body: offer.sdp
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const answerSdp = await response.text();
+                await pc.setRemoteDescription(new RTCSessionDescription({
+                    type: 'answer',
+                    sdp: answerSdp
+                }));
+
+            } catch (error) {
+                console.error(`攝影機 [${cam.id}] 連線發生錯誤:`, error);
+                statusEl.style.color = '#ef5350';
+                statusEl.innerText = "連線失敗";
+                reconnect();
+            }
+        }
+
+        function toggleFullscreen(videoId) {
+            const video = document.getElementById(videoId);
+            if (!document.fullscreenElement) {
+                if (video.requestFullscreen) {
+                    video.requestFullscreen();
+                } else if (video.webkitRequestFullscreen) {
+                    video.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                console.log("網頁從休眠/背景喚醒，檢查攝影機狀態...");
+                camosConfig.forEach(cam => {
+                    const instance = camInstances[cam.id];
+                    if (!instance) return;
+
+                    const pc = instance.getPC();
+                    if (!pc || pc.connectionState !== 'connected') {
+                        console.log(`[${cam.id}] 連線狀態不佳，執行重連`);
+                        instance.reconnect();
+                    } else if (instance.videoEl.paused) {
+                        console.log(`[${cam.id}] 嘗試恢復影片播放`);
+                        instance.videoEl.play().catch(() => {
+                            instance.reconnect();
+                        });
+                    }
+                });
+            }
+        });
+
+        window.onload = () => {
+            camosConfig.forEach(cam => connectCam(cam));
+        };
+    </script>
+</body>
+</html>
