@@ -1,58 +1,59 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant-TW">
 <head>
     <meta charset="UTF-8">
-
-    <meta name="referrer" content="no-referrer">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
-    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#000000">
-
-    <title>PWAXXXXXXXX</title>
-    
-    <!-- 靜態 Manifest：供 Parser 與爬蟲讀取 -->
-    <link rel="manifest" href="./manifest.json" id="app-manifest">
-
-    <!-- 動態 Manifest 腳本：真實瀏覽器會執行此腳本覆蓋上方連結 -->
-    <script src="./manifest.js"></script>
-
-
-</head>
-<body>
-<p style="display: flex; 
-justify-content: center; 
-align-items: center; 
-margin: 0; 
-height: 100vh; 
-background-color: black; 
-color: lightgreen; 
-font-size: 6 rem;">
-
-PWA Hello 1235678888999OK！ 
-
-</p>
-  
-<script>
-
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-        .then((registration) => {
-        // 頁面載入時主動檢查是否有新版本
-        registration.update();
-        });
-
-    // 避免重複觸發刷新的旗標
-    let refreshing = false;
-
-    // 當 Service Worker 成功接管時（skipWaiting + claim 後觸發）
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-        refreshing = true;
-        window.location.reload(); // 自動刷新頁面套用新版靜態資源
-        }
-    });
+    <title>PWA DEMO</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Lucky">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<style>
+*, *::before, *::after {
+    box-sizing: border-box;
 }
 
+body {
+    margin: 0;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #000000;
+    color: #98fb98;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    overscroll-behavior-y: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+</style>
+</head>
+<body>
+PWA DEMO
 
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker
+            .register("./sw.js", {
+                scope: "./",
+                updateViaCache: "none",
+            })
+            .catch((err) => {
+                console.warn("Service Worker 註冊失敗：", err);
+            });
+    });
+}
 </script>
-</body></html>
+</body>
+</html>

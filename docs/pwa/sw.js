@@ -1,87 +1,62 @@
-const CACHE_NAME_HEAD = 'PWAXXXXXXXX';
-
-
-// 此部份PWAXXXXXXXX不用修改，為swJsVersionUpdate.js自動更新，於 updateCode.sh 呼叫發動。
-const CACHE_NAME = 'PWAXXXXXXXX-v.261015131619'; 
-
-// 更新相應暫存檔案
-const urlsToCache = [
-  './index.html',
-  './icon-192.png',
-  './icon-512.png',
-  './favicon.ico',
-  './manifest.json',
-  './index',
-  './'
+const CACHE_NAME = "pwa-app-v1";
+const APP_SHELL = [
+    "./",
+    "./index.html",
+    "./manifest.webmanifest",
+    "./icons/icon-192.png",
+    "./icons/icon-512.png",
+    "./icons/icon-maskable-512.png",
+    "./icons/apple-touch-icon.png",
 ];
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async cache => {
-      console.log('開始快取檔案...');
-      console.log("版本", CACHE_NAME);
-      for (const url of urlsToCache) {
-        try { 
-          await cache.add(url);
-          console.log(`成功快取: ${url}`);
-        } catch (err) {
-          console.error(`快取失敗的檔案: ${url}`, err);
-        }
-      }
-    })
-  );
-  // 強制讓新 Service Worker 立即跳過等待期
-  self.skipWaiting();
+
+self.addEventListener("install", (event) => {
+    event.waitUntil(
+        caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.addAll(APP_SHELL))
+            .then(() => self.skipWaiting())
+    );
 });
 
-self.addEventListener('fetch', event => {
-  if (event.request.url.includes('script.google.com')) {
-    return;
-  }
-
-  event.respondWith(
-    (async () => {
-      const cachedResponse = await caches.match(event.request, { ignoreSearch: true });
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-
-      const url = new URL(event.request.url);
-      if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
-        const indexResponse = await caches.match('./index.html', { ignoreSearch: true }) || 
-                              await caches.match('./', { ignoreSearch: true });
-        if (indexResponse) return indexResponse;
-      }
-
-      try {
-        return await fetch(event.request);
-      } catch (error) {
-        console.error('離線且無快取：', error, event.request.url);
-        return new Response('<h1>離線中且尚無快取資料</h1>', {
-          status: 533,
-          headers: { 'Content-Type': 'text/html; charset=utf-8' }
-        });
-      }
-    })()
-  );
+self.addEventListener("activate", (event) => {
+    event.waitUntil(
+        caches
+            .keys()
+            .then((keys) =>
+                Promise.all(
+                    keys
+                        .filter((key) => key !== CACHE_NAME)
+                        .map((key) => caches.delete(key))
+                )
+            )
+            .then(() => self.clients.claim())
+    );
 });
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    (async () => {
-      const cacheNames = await caches.keys();
-      
-      const deletePromises = cacheNames
-        .filter(cacheName => cacheName.startsWith(CACHE_NAME_HEAD) && cacheName !== CACHE_NAME)
-        .map(async cacheName => {
-          console.log('刪除舊快取:', cacheName);
-          return await caches.delete(cacheName);
-        });
+self.addEventListener("fetch", (event) => {
+    const req = event.request;
+    if (req.method !== "GET") return;
 
-      await Promise.all(deletePromises);
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return;
 
-      // 讓所有已開的即有的TAB，都立即更新，讓新的 Service Worker 立即開始控制現有的全部分頁
-      await self.clients.claim();
-    })()
-  );
+    event.respondWith(
+        fetch(req)
+            .then((res) => {
+                if (res && res.status === 200 && res.type === "basic") {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+                }
+                return res;
+            })
+            .catch(async () => {
+                const cached = await caches.match(req);
+                if (cached) return cached;
+                if (req.mode === "navigate") {
+                    return caches.match("./index.html");
+                }
+                return Response.error();
+            })
+    );
 });
