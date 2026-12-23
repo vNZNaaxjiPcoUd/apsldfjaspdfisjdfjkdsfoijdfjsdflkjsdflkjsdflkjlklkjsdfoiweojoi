@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>「景」圖示產生器</title>
+<style>
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px 16px 40px;
+    background-color: #0b0b0b;
+    color: #e2f5e2;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+.container {
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+header h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    color: #98fb98;
+}
+
+header p {
+    margin: 0;
+    font-size: 14px;
+    color: #a9bca9;
+}
+
+.panel {
+    background-color: #161616;
+    border: 1px solid #2b2b2b;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px 16px;
+    align-items: end;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: #b8cfb8;
+}
+
+.field input[type="text"] {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #3c543c;
+    background-color: #0e0e0e;
+    color: #ffffff;
+    font-size: 16px;
+    outline: none;
+}
+
+.field input[type="text"]:focus {
+    border-color: #98fb98;
+}
+
+.color-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.color-row input[type="color"] {
+    width: 44px;
+    height: 36px;
+    padding: 2px;
+    border: 1px solid #3c543c;
+    border-radius: 8px;
+    background-color: #0e0e0e;
+    cursor: pointer;
+}
+
+.color-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: #d7e6d7;
+}
+
+.range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.range-row input[type="range"] {
+    flex: 1;
+    accent-color: #98fb98;
+    cursor: pointer;
+}
+
+.range-val {
+    min-width: 40px;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: #98fb98;
+}
+
+.actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #262626;
+}
+
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #cfd8cf;
+    cursor: pointer;
+    user-select: none;
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #ffd700;
+    cursor: pointer;
+}
+
+.btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    min-height: 42px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.btn-primary {
+    background-color: #98fb98;
+    color: #0e2c0e;
+}
+
+.btn-secondary {
+    background-color: #252525;
+    color: #d8e5d8;
+    border: 1px solid #3c3c3c;
+}
+
+.btn-card {
+    width: 100%;
+    background-color: #1f361f;
+    color: #bfffbf;
+    border: 1px solid #3c693c;
+}
+
+.btn-card:hover {
+    background-color: #294929;
+}
+
+#statusMsg {
+    margin: 12px 0 0;
+    min-height: 20px;
+    font-size: 13px;
+    color: #ffd700;
+}
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+}
+
+.card {
+    background-color: #161616;
+    border: 1px solid #2b2b2b;
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.preview-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-color: #000000;
+    border: 1px solid #333333;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.preview-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* 僅作為預覽輔助線，完全不會被寫入下載的 PNG */
+.safe-zone-overlay {
+    position: absolute;
+    left: 10%;
+    top: 10%;
+    width: 80%;
+    height: 80%;
+    border-radius: 50%;
+    border: 2px dashed rgba(255, 215, 0, 0.8);
+    pointer-events: none;
+    box-shadow: 0 0 0 999px rgba(255, 215, 0, 0.06);
+}
+
+.safe-zone-overlay[hidden] {
+    display: none;
+}
+
+.card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.card-filename {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #98fb98;
+    word-break: break-all;
+}
+
+.card-desc {
+    font-size: 12px;
+    color: #a4b3a4;
+}
+
+.tip-note {
+    margin-top: 20px;
+    font-size: 13px;
+    color: #9eb09e;
+    text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>「景」PWA 圖示產生器</h1>
+        <p>使用本機 Canvas 產生 4 張標準尺寸 PNG，下載後放入 <code>icons/</code> 資料夾即可。</p>
+    </header>
+
+    <section class="panel" aria-label="樣式調整">
+        <div class="controls-grid">
+            <label class="field">
+                <span>圖示文字</span>
+                <input type="text" id="iconText" value="景" maxlength="4" autocomplete="off">
+            </label>
+
+            <label class="field">
+                <span>文字／邊框色</span>
+                <div class="color-row">
+                    <input type="color" id="fgColor" value="#98fb98">
+                    <span class="color-code" id="fgColorCode">#98fb98</span>
+                </div>
+            </label>
+
+            <label class="field">
+                <span>背景色（實底）</span>
+                <div class="color-row">
+                    <input type="color" id="bgColor" value="#000000">
+                    <span class="color-code" id="bgColorCode">#000000</span>
+                </div>
+            </label>
+
+            <label class="field">
+                <span>一般圖示字級（基準 512）</span>
+                <div class="range-row">
+                    <input type="range" id="normalFontSize" min="140" max="360" value="250">
+                    <span class="range-val" id="normalFontSizeVal">250</span>
+                </div>
+            </label>
+
+            <label class="field">
+                <span>Maskable 字級（基準 512）</span>
+                <div class="range-row">
+                    <input type="range" id="maskableFontSize" min="120" max="280" value="200">
+                    <span class="range-val" id="maskableFontSizeVal">200</span>
+                </div>
+            </label>
+
+            <label class="field">
+                <span>垂直微調（px，基準 512）</span>
+                <div class="range-row">
+                    <input type="range" id="yOffset" min="-40" max="40" value="0">
+                    <span class="range-val" id="yOffsetVal">0</span>
+                </div>
+            </label>
+        </div>
+
+        <div class="actions-bar">
+            <label class="checkbox-label">
+                <input type="checkbox" id="showSafeZone" checked>
+                <span>顯示 Maskable 80% 圓形安全區參考線（不影響匯出檔）</span>
+            </label>
+
+            <div class="btn-group">
+                <button type="button" class="btn-secondary" id="resetBtn">重設預設值</button>
+                <button type="button" class="btn-primary" id="downloadAllBtn">一次下載全部 4 張</button>
+            </div>
+        </div>
+        <p id="statusMsg" aria-live="polite"></p>
+    </section>
+
+    <section class="cards-grid" id="cardsGrid" aria-label="圖示預覽與下載"></section>
+
+    <p class="tip-note">
+        提示：若瀏覽器在一次下載多檔時跳出「允許下載多個檔案」詢問，請點選允許；或改用每張卡片下方的單獨下載鈕。
+    </p>
+</div>
+
+<script>
+const DEFAULTS = {
+    text: "景",
+    fg: "#98fb98",
+    bg: "#000000",
+    normalFontSize: 250,
+    maskableFontSize: 200,
+    yOffset: 0,
+    showSafeZone: true,
+};
+
+const ICON_SPECS = [
+    {
+        filename: "apple-touch-icon.png",
+        size: 180,
+        maskable: false,
+        desc: "180×180 · iOS 主畫面圖示（實底無自訂圓角）",
+    },
+    {
+        filename: "icon-192.png",
+        size: 192,
+        maskable: false,
+        desc: "192×192 · Android 一般圖示（any）",
+    },
+    {
+        filename: "icon-512.png",
+        size: 512,
+        maskable: false,
+        desc: "512×512 · Android 安裝與啟動畫面（any）",
+    },
+    {
+        filename: "icon-maskable-512.png",
+        size: 512,
+        maskable: true,
+        desc: "512×512 · Android 遮罩安全區圖示（maskable）",
+    },
+];
+
+const FONT_FAMILY = '"Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif';
+
+const iconTextEl = document.getElementById("iconText");
+const fgColorEl = document.getElementById("fgColor");
+const fgColorCodeEl = document.getElementById("fgColorCode");
+const bgColorEl = document.getElementById("bgColor");
+const bgColorCodeEl = document.getElementById("bgColorCode");
+const normalFontSizeEl = document.getElementById("normalFontSize");
+const normalFontSizeValEl = document.getElementById("normalFontSizeVal");
+const maskableFontSizeEl = document.getElementById("maskableFontSize");
+const maskableFontSizeValEl = document.getElementById("maskableFontSizeVal");
+const yOffsetEl = document.getElementById("yOffset");
+const yOffsetValEl = document.getElementById("yOffsetVal");
+const showSafeZoneEl = document.getElementById("showSafeZone");
+const resetBtn = document.getElementById("resetBtn");
+const downloadAllBtn = document.getElementById("downloadAllBtn");
+const statusMsgEl = document.getElementById("statusMsg");
+const cardsGridEl = document.getElementById("cardsGrid");
+
+const renderedItems = [];
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+}
+
+function getConfig() {
+    return {
+        text: iconTextEl.value,
+        fg: fgColorEl.value,
+        bg: bgColorEl.value,
+        normalFontSize: Number(normalFontSizeEl.value),
+        maskableFontSize: Number(maskableFontSizeEl.value),
+        yOffset: Number(yOffsetEl.value),
+        showSafeZone: showSafeZoneEl.checked,
+    };
+}
+
+function drawIcon(canvas, spec, cfg) {
+    const size = spec.size;
+    const scale = size / 512;
+    const ctx = canvas.getContext("2d");
+
+    // 實底背景（確保 iOS 與 maskable 圖示無透明邊）
+    ctx.fillStyle = cfg.bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // 一般圖示繪製淡色圓角外框
+    if (!spec.maskable) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = cfg.fg;
+        ctx.lineWidth = 14 * scale;
+        drawRoundedRect(ctx, 44 * scale, 44 * scale, 424 * scale, 424 * scale, 88 * scale);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 依 TextMetrics 邊界做光學置中，減少不同系統字型的基線偏移
+    if (cfg.text) {
+        const fontSize = (spec.maskable ? cfg.maskableFontSize : cfg.normalFontSize) * scale;
+        ctx.fillStyle = cfg.fg;
+        ctx.font = `700 ${fontSize}px ${FONT_FAMILY}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+
+        const metrics = ctx.measureText(cfg.text);
+        let drawX = size / 2;
+        let drawY = size / 2 + cfg.yOffset * scale;
+
+        if (
+            typeof metrics.actualBoundingBoxLeft === "number" &&
+            typeof metrics.actualBoundingBoxRight === "number"
+        ) {
+            drawX += (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2;
+        }
+
+        if (
+            typeof metrics.actualBoundingBoxAscent === "number" &&
+            typeof metrics.actualBoundingBoxDescent === "number"
+        ) {
+            drawY += (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+        } else {
+            ctx.textBaseline = "middle";
+            drawY = size / 2 + cfg.yOffset * scale;
+        }
+
+        ctx.fillText(cfg.text, drawX, drawY);
+    }
+}
+
+function updateLabels(cfg) {
+    fgColorCodeEl.textContent = cfg.fg.toLowerCase();
+    bgColorCodeEl.textContent = cfg.bg.toLowerCase();
+    normalFontSizeValEl.textContent = String(cfg.normalFontSize);
+    maskableFontSizeValEl.textContent = String(cfg.maskableFontSize);
+    yOffsetValEl.textContent = (cfg.yOffset > 0 ? "+" : "") + cfg.yOffset;
+}
+
+function renderAll() {
+    const cfg = getConfig();
+    updateLabels(cfg);
+    renderedItems.forEach(({ canvas, spec, safeOverlay }) => {
+        drawIcon(canvas, spec, cfg);
+        if (safeOverlay) {
+            safeOverlay.hidden = !cfg.showSafeZone;
+        }
+    });
+}
+
+function canvasToPngBlob(canvas) {
+    return new Promise((resolve, reject) => {
+        if (typeof canvas.toBlob === "function") {
+            canvas.toBlob((blob) => {
+                if (blob) {
+                    resolve(blob);
+                } else {
+                    reject(new Error("無法產生 PNG 資料"));
+                }
+            }, "image/png");
+            return;
+        }
+
+        try {
+            const dataUrl = canvas.toDataURL("image/png");
+            const parts = dataUrl.split(",");
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : "image/png";
+            const binary = atob(parts[1]);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            resolve(new Blob([bytes], { type: mime }));
+        } catch (err) {
+            reject(err);
+        }
+    });
+}
+
+function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function downloadOne(item) {
+    const blob = await canvasToPngBlob(item.canvas);
+    triggerBlobDownload(blob, item.spec.filename);
+}
+
+function setStatus(text) {
+    statusMsgEl.textContent = text;
+}
+
+function wait(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function buildCards() {
+    ICON_SPECS.forEach((spec) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const previewBox = document.createElement("div");
+        previewBox.className = "preview-box";
+
+        const canvas = document.createElement("canvas");
+        canvas.width = spec.size;
+        canvas.height = spec.size;
+        canvas.setAttribute("aria-label", `${spec.filename} 預覽`);
+        previewBox.appendChild(canvas);
+
+        let safeOverlay = null;
+        if (spec.maskable) {
+            safeOverlay = document.createElement("div");
+            safeOverlay.className = "safe-zone-overlay";
+            previewBox.appendChild(safeOverlay);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "card-meta";
+
+        const filenameEl = document.createElement("div");
+        filenameEl.className = "card-filename";
+        filenameEl.textContent = spec.filename;
+
+        const descEl = document.createElement("div");
+        descEl.className = "card-desc";
+        descEl.textContent = spec.desc;
+
+        meta.appendChild(filenameEl);
+        meta.appendChild(descEl);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-card";
+        btn.textContent = `下載 ${spec.filename}`;
+
+        const item = { spec, canvas, safeOverlay };
+        btn.addEventListener("click", async () => {
+            try {
+                await downloadOne(item);
+                setStatus(`已觸發下載：${spec.filename}`);
+            } catch (err) {
+                console.error(err);
+                setStatus(`下載失敗：${spec.filename}`);
+            }
+        });
+
+        card.appendChild(previewBox);
+        card.appendChild(meta);
+        card.appendChild(btn);
+        cardsGridEl.appendChild(card);
+        renderedItems.push(item);
+    });
+}
+
+resetBtn.addEventListener("click", () => {
+    iconTextEl.value = DEFAULTS.text;
+    fgColorEl.value = DEFAULTS.fg;
+    bgColorEl.value = DEFAULTS.bg;
+    normalFontSizeEl.value = String(DEFAULTS.normalFontSize);
+    maskableFontSizeEl.value = String(DEFAULTS.maskableFontSize);
+    yOffsetEl.value = String(DEFAULTS.yOffset);
+    showSafeZoneEl.checked = DEFAULTS.showSafeZone;
+    setStatus("已重設為預設樣式");
+    renderAll();
+});
+
+downloadAllBtn.addEventListener("click", async () => {
+    downloadAllBtn.disabled = true;
+    try {
+        for (let i = 0; i < renderedItems.length; i++) {
+            const item = renderedItems[i];
+            setStatus(`正在下載 (${i + 1}/${renderedItems.length})：${item.spec.filename}`);
+            await downloadOne(item);
+            if (i < renderedItems.length - 1) {
+                await wait(350);
+            }
+        }
+        setStatus("已觸發全部 4 張圖示下載，請到下載資料夾移至 icons/");
+    } catch (err) {
+        console.error(err);
+        setStatus("批次下載發生錯誤，請改用單張按鈕逐一下載");
+    } finally {
+        downloadAllBtn.disabled = false;
+    }
+});
+
+[
+    iconTextEl,
+    fgColorEl,
+    bgColorEl,
+    normalFontSizeEl,
+    maskableFontSizeEl,
+    yOffsetEl,
+    showSafeZoneEl,
+].forEach((el) => {
+    el.addEventListener("input", renderAll);
+    el.addEventListener("change", renderAll);
+});
+
+buildCards();
+renderAll();
+if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(renderAll);
+}
+</script>
+</body>
+</html>
