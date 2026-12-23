@@ -2,7 +2,7 @@ const CACHE_NAME = "pwa-app-v1";
 const APP_SHELL = [
     "./",
     "./index.html",
-    "./manifest.webmanifest",
+    "./manifest.json",
     "./icons/icon-192.png",
     "./icons/icon-512.png",
     "./icons/icon-maskable-512.png",
