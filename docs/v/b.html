@@ -1,319 +1,597 @@
 <!DOCTYPE html>
-<html lang="en-US">
+<html lang="zh-Hant" class="dark">
 <head>
     <meta charset="UTF-8">
-    <base target="_blank">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <title>Show</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- 確保跨域嵌入時傳送來源標頭 -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>VideoPlayer</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 Font Awesome 圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        emeraldDark: {
+                            950: '#060b08',
+                            900: '#0c1611',
+                            850: '#101e17',
+                            800: '#163024',
+                            700: '#1f4232',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
     <style>
-    /* 基礎重置與 iPhone 最佳化 */
-    * {
-        box-sizing: border-box;
-        -webkit-tap-highlight-color: transparent; /* 移除 iOS 點擊灰色閃爍 */
-    }
-    body {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-size: 16px;
-        color: #f0f0f0;
-        background-color: #000000;
-        margin: 0;
-        padding: 0;
-        /* 避免橡皮筋捲動效應過度干擾 */
-        overscroll-behavior-y: none; 
-    }
-    a, a.visited {
-        color: inherit;
-        text-decoration: none;
-    }
-    
-    /* 影片區塊與控制區塊的容器 */
-    #secretArea {
-        width: 100%;
-        background: #000;
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-    }
-    .controls-container {
-        padding: 15px;
-        padding-bottom: env(safe-area-inset-bottom); /* 適配 iPhone 底部橫條 */
-    }
+        /* 全視窗無捲動軸設計 */
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #060b08;
+            color: #ecfdf5;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    /* 控制面板樣式 */
-    .control-group { 
-        margin-bottom: 15px; 
-        padding: 15px; 
-        background: #1c1c1e; /* 蘋果風格的深灰色 */
-        border-radius: 12px; 
-    }
-    h4 { 
-        margin: 0 0 12px 0; 
-        color: #fff; 
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-    }
+        /* 自訂捲動軸（用於主顯示區清單捲動） */
+        .emerald-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .emerald-scroll::-webkit-scrollbar-track {
+            background: rgba(6, 11, 8, 0.6);
+        }
+        .emerald-scroll::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.25);
+            border-radius: 999px;
+        }
+        .emerald-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.45);
+        }
 
-    /* 按鈕使用 Grid 系統，自動適應螢幕 */
-    .btn-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-    .btn-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .btn-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        /* 自訂 Range Slider (翠綠主題時間軸與音量條) */
+        input[type="range"].emerald-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+            height: 24px;
+        }
 
-    button { 
-        padding: 12px 5px; 
-        font-size: 15px; 
-        font-weight: 500;
-        cursor: pointer; 
-        border: none;
-        border-radius: 8px;
-        background-color: #333336;
-        color: #fff;
-        transition: background-color 0.1s;
-		/* 加入下面這行，阻止 iOS 雙擊放大，並提升點擊反應速度 */
-    	touch-action: manipulation;
-    }
-    button:active { background-color: #55555a; transform: scale(0.98); }
+        input[type="range"].emerald-slider::-webkit-slider-runnable-track {
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.18);
+        }
 
-    /* 輸入框專屬設計 */
-    #countdown {
-        display: none;
-        gap: 10px;
-    }
-    input[type="number"] {
-        flex: 1;
-        padding: 12px;
-        border-radius: 8px;
-        border: 1px solid #444;
-        background: #000;
-        color: #fff;
-        font-size: 16px; /* 關鍵：避免 iOS Safari 自動放大畫面 */
-        outline: none;
-    }
-    input[type="number"]::placeholder { color: #888; }
-    #countdown button { padding: 12px 20px; background-color: #0A84FF; color: white; }
-    #countdown button:active { background-color: #006ee6; }
+        input[type="range"].emerald-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 15px;
+            width: 15px;
+            border-radius: 50%;
+            background: #10b981;
+            margin-top: -5px;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
 
-    /* 隱藏/顯示區塊 */
-    #otherInfo { display: none; }
+        input[type="range"].emerald-slider:hover::-webkit-slider-thumb,
+        input[type="range"].emerald-slider:active::-webkit-slider-thumb {
+            transform: scale(1.25);
+            background: #34d399;
+        }
 
-iframe {
-    /* 基礎設定 */
-    border: none;
-    display: block;
-    margin: 0 auto; /* 居中 */
+        /* 自訂下拉選單樣式 */
+        select.emerald-select {
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2310b981'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.45rem center;
+            background-size: 0.85rem;
+        }
 
-    /* 核心邏輯 */
-    width: 100%;            /* 預設寬度最大 */
-    max-width: 177.78vh;    /* 關鍵：16:9 比例下，寬度最多只能是高度的 1.77 倍 */
-    aspect-ratio: 16 / 9;   /* 保持比例 */
-    
-    /* 限制最大高度，避免超出螢幕 */
-    max-height: 100dvh; 
-    
-    /* 確保內容適應 */
-    object-fit: contain;
-}
+        /* 音訊等化器波紋動畫 */
+        @keyframes eqWave {
+            0%, 100% { height: 6px; }
+            50% { height: 28px; }
+        }
 
+        .eq-bar {
+            width: 4px;
+            height: 6px;
+            background: linear-gradient(to top, #059669, #34d399);
+            border-radius: 999px;
+            transition: height 0.2s ease;
+        }
 
+        .eq-playing .eq-bar:nth-child(1) { animation: eqWave 0.75s ease-in-out infinite 0.0s; }
+        .eq-playing .eq-bar:nth-child(2) { animation: eqWave 0.55s ease-in-out infinite 0.2s; }
+        .eq-playing .eq-bar:nth-child(3) { animation: eqWave 0.85s ease-in-out infinite 0.35s; }
+        .eq-playing .eq-bar:nth-child(4) { animation: eqWave 0.65s ease-in-out infinite 0.1s; }
+        .eq-playing .eq-bar:nth-child(5) { animation: eqWave 0.80s ease-in-out infinite 0.25s; }
+
+        /* 專輯封面緩慢旋轉動畫 */
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spinSlow 24s linear infinite;
+        }
+        .paused-animation {
+            animation-play-state: paused;
+        }
+
+        /* 純音訊模式：保持在可視區域邊緣極小尺寸，避免瀏覽器因視窗外判定而觸發背景休眠節流 */
+        .audio-only-iframe-wrapper {
+            width: 4px !important;
+            height: 4px !important;
+            opacity: 0.02 !important;
+            position: fixed !important;
+            pointer-events: none !important;
+            overflow: hidden !important;
+            bottom: 0;
+            right: 0;
+            z-index: 0;
+        }
+
+        /* 影片模式：全版面填滿中央主舞台 */
+        .video-mode-iframe-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+        }
+
+        .video-mode-iframe-wrapper iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
     </style>
 </head>
-<body>
+<body class="flex flex-col w-screen h-[100dvh] overflow-hidden bg-emeraldDark-950 text-emerald-50 font-sans select-none">
 
-<div id="secretArea"><div id="allT">.</div></div>
+    <!-- 1. 精簡頂部工具列 -->
+    <header class="shrink-0 z-20 bg-emeraldDark-900/95 backdrop-blur-md border-b border-emeraldDark-800 px-3 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1.5 sm:gap-2">
+        <!-- 媒體圖示 -->
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <a href="?" 
+               target="_blank" 
+               rel="noopener noreferrer" 
+               onclick="window.open(window.location.pathname, '_blank', 'noopener,noreferrer'); return false;">
+               <i class="fa-solid fa-circle-play text-base"></i>
+            </a>
+        </div>
 
-<div class="controls-container">
-    
-    <div class="control-group">
-        <!--h4>⏩ Playback</h4-->
-        <div class="btn-grid-5">
-            <button onclick="setSpeed(0.4)">0.4x</button>
-            <button onclick="setSpeed(0.5)">0.5x</button>
-            <button onclick="setSpeed(0.6)">0.6x</button>
-            <button onclick="setSpeed(0.65)">0.65x</button>
-            <button onclick="setSpeed(0.7)">0.7x</button>
-            <button onclick="player && player.playVideo()">Play</button>
-            <button onclick="setSpeed(0.75)">0.75x</button>
-            <button onclick="setSpeed(0.8)">0.8x</button>
-            <button onclick="setSpeed(1)">1x</button>
-            <button onclick="player && player.pauseVideo()">Pause</button>
+        <!-- 網址輸入框 -->
+        <div class="relative flex-1 min-w-0">
+            <input type="text" id="media-url-input" 
+                placeholder="輸入ID..."
+                class="w-full h-9 pl-3 pr-8 bg-emeraldDark-950 border border-emeraldDark-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 rounded-xl text-xs sm:text-sm text-emerald-50 placeholder-emerald-700/80 outline-none transition-all">
+            <button id="btn-clear-input" onclick="clearInput()" title="清除"
+                class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-emerald-600 hover:text-emerald-300">
+                <i class="fa-solid fa-circle-xmark text-xs"></i>
+            </button>
+        </div>
+
+        <!-- 播放按鈕 -->
+        <button id="btn-load-media" onclick="handleLoadMedia()" title="播放"
+            class="h-9 px-3 sm:px-3.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-emeraldDark-950 font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center gap-1.5 shrink-0 shadow-sm shadow-emerald-500/20">
+            <i class="fa-solid fa-play text-[11px]"></i>
+            <span class="hidden sm:inline">播放</span>
+        </button>
+
+        <!-- 貼上按鈕（貼上剪貼簿內容並直接開始播放） -->
+        <button id="btn-paste-play" onclick="pasteAndPlay()" title="貼上剪貼簿並直接播放"
+            class="h-9 px-2.5 sm:px-3 bg-emeraldDark-950 hover:bg-emeraldDark-800 active:scale-95 border border-emeraldDark-800 hover:border-emerald-500/50 text-emerald-300 font-medium text-xs sm:text-sm rounded-xl transition-all flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-paste text-xs text-emerald-400"></i>
+            <span class="hidden md:inline">貼上</span>
+        </button>
+
+        <!-- 複製按鈕（複製帶上 LIST ID / index / 影片 ID 的分享網址） -->
+        <button id="btn-copy-share" onclick="copyShareUrl()" title="複製分享連結（含播放清單與曲目編號）"
+            class="h-9 px-2.5 sm:px-3 bg-emeraldDark-950 hover:bg-emeraldDark-800 active:scale-95 border border-emeraldDark-800 hover:border-emerald-500/50 text-emerald-300 font-medium text-xs sm:text-sm rounded-xl transition-all flex items-center gap-1.5 shrink-0">
+            <i id="icon-copy-share" class="fa-solid fa-copy text-xs text-emerald-400"></i>
+            <span id="text-copy-share" class="hidden md:inline">複製</span>
+        </button>
+
+        <!-- 影片 / 純聲音 切換開關 -->
+        <div class="inline-flex p-0.5 bg-emeraldDark-950 border border-emeraldDark-800 rounded-xl shrink-0" role="tablist">
+            <button id="btn-mode-video" onclick="switchMode('video')" role="tab" aria-selected="true"
+                class="h-8 px-2 sm:px-3 rounded-lg text-xs font-semibold transition-all bg-emerald-600 text-emeraldDark-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-film text-[11px]"></i>
+                <span class="hidden sm:inline">影片</span>
+            </button>
+            <button id="btn-mode-audio" onclick="switchMode('audio')" role="tab" aria-selected="false"
+                class="h-8 px-2 sm:px-3 rounded-lg text-xs font-medium transition-all text-emerald-400/70 hover:text-emerald-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-headphones text-[11px]"></i>
+                <span class="hidden sm:inline">純聲音</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 提示橫幅區 -->
+    <div id="banners-container" class="shrink-0 z-20 flex flex-col">
+        <!-- 本機 file:// 協定自動提醒 -->
+        <div id="file-protocol-banner" class="hidden bg-amber-950/90 border-b border-amber-500/30 px-3 py-2 text-xs text-amber-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <i class="fa-solid fa-circle-info text-amber-400 shrink-0"></i>
+                <span class="truncate">偵測到以本機檔案 (<code class="text-amber-300">file://</code>) 開啟，嵌入播放器可能會受限。建議透過伺服器開啟（例如執行 <code class="bg-black/40 px-1.5 py-0.5 rounded text-amber-300">python3 -m http.server 8000</code> 後開啟 <code class="text-amber-300">localhost:8000</code>）。</span>
+            </div>
+            <button onclick="document.getElementById('file-protocol-banner').classList.add('hidden')" class="text-amber-400 hover:text-amber-200 p-1 shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- 播放清單單曲失敗自動跳轉通知橫幅 -->
+        <div id="skip-notice-banner" class="hidden bg-amber-950/90 border-b border-amber-500/30 px-3 py-2 text-xs text-amber-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <i class="fa-solid fa-forward text-amber-400 shrink-0"></i>
+                <span id="skip-notice-message" class="truncate">此曲目無法播放，已自動跳至下一首繼續播放。</span>
+            </div>
+            <button onclick="hideSkipNotice()" class="text-amber-400 hover:text-amber-200 p-1 shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- 播放錯誤提示與 YouTube 外連 -->
+        <div id="error-banner" class="hidden bg-red-950/95 border-b border-red-500/30 px-3 py-2 text-xs text-red-200 flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0 flex-1">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-triangle-exclamation text-red-400 shrink-0"></i>
+                    <span id="error-message" class="break-words">發生錯誤，請檢查網址是否正確。</span>
+                </div>
+                <a id="error-yt-link" href="#" target="_blank" rel="noopener noreferrer"
+                    class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 hover:text-emerald-200 font-medium underline underline-offset-2 transition-colors break-all">
+                    <i class="fa-brands fa-youtube text-red-400 shrink-0"></i>
+                    <span id="error-yt-link-text"></span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px] shrink-0"></i>
+                </a>
+            </div>
+            <button onclick="hideError()" class="text-red-400 hover:text-red-200 p-1 shrink-0 self-start sm:self-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
     </div>
 
-    <!--div class="control-group">
-        <h4>⏯ Playback Controls</h4>
-        <div class="btn-grid-2">
+    <!-- 2. 最大化中央主舞台 -->
+    <main class="relative flex-1 w-full min-h-0 flex items-center justify-center bg-emeraldDark-950 overflow-hidden">
+        
+        <!-- 自動播放被瀏覽器靜音時的浮動一鍵開啟聲音按鈕 -->
+        <button id="btn-unmute-overlay" onclick="unmuteFromOverlay()"
+            class="hidden absolute top-4 right-4 z-30 px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-emeraldDark-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/30 flex items-center gap-2 transition-all active:scale-95 animate-bounce">
+            <i class="fa-solid fa-volume-xmark"></i>
+            <span>點擊開啟聲音</span>
+        </button>
 
-            <button onclick="player && player.stopVideo()">Stop</button>
+        <!-- 尚未載入媒體的極簡引導畫面（預設畫面） -->
+        <div id="empty-state" class="flex flex-col items-center justify-center p-6 text-center max-w-md">
+            <div class="w-16 h-16 rounded-full bg-emeraldDark-900 border border-emeraldDark-800 flex items-center justify-center mb-4 text-emerald-500 shadow-inner">
+                <i class="fa-solid fa-wave-square text-2xl"></i>
+            </div>
+            <p class="text-sm sm:text-base font-medium text-emerald-100 mb-1.5">貼上ID</p>
+            <p class="text-xs text-emerald-500/80 mb-5">純聲音播放</p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button onclick="loadSampleMedia()" class="px-4 py-2 rounded-xl bg-emeraldDark-900 hover:bg-emeraldDark-800 text-emerald-300 border border-emeraldDark-700 text-xs font-medium transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+                    <span>載入範例音訊測試</span>
+                </button>
+            </div>
         </div>
-    </div-->
 
-    <div class="control-group">
-        <!--h4>⏳ Skip / 🔊 Volume</h4-->
-        <div class="btn-grid-4">
-            <button onclick="seekVideo(-120)">⏪ -2m</button>
-            <button onclick="seekVideo(-30)">⏪ -30s</button>
-            <button onclick="seekVideo(30)">⏩ +30s</button>
-            <button onclick="seekVideo(120)">⏩ +2m</button>
-            <!--button onclick="changeVolume(-10)">🔉 -10%</button>
-            <button onclick="changeVolume(10)">🔊 +10%</button-->
-            <button onclick="changeVolume(-10)">-10%</button>
-            <button onclick="changeVolume(10)">+10%</button>
-            <button onclick="player && player.mute()">Mute</button>
-            <button onclick="player && player.unMute()">Unmute</button>
+        <!-- 遠端清單選擇畫面（隱藏功能，z-40 確保覆蓋播放中的影片與音訊卡片） -->
+        <div id="remote-list-view" class="hidden absolute inset-0 z-40 bg-emeraldDark-950 flex flex-col w-full h-full">
+            <!-- 清單頂部標題與篩選列 -->
+            <div class="shrink-0 px-4 py-3 sm:px-6 bg-emeraldDark-900/90 border-b border-emeraldDark-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                        <i class="fa-solid fa-list-ul text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm sm:text-base font-bold text-emerald-50 truncate">媒體快捷清單</h2>
+                            <span id="remote-list-count" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-mono text-emerald-300 shrink-0">0 項</span>
+                        </div>
+                        <p class="text-[11px] text-emerald-400/70 truncate">點選項目立即載入影片或播放清單</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- 關鍵字篩選框 -->
+                    <div class="relative flex-1 sm:w-52">
+                        <i class="fa-solid fa-magnifying-glass text-[11px] text-emerald-500/70 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="remote-list-filter" oninput="filterRemoteList(this.value)"
+                            placeholder="篩選名稱或內容..."
+                            class="w-full h-8 pl-7 pr-2.5 bg-emeraldDark-950 border border-emeraldDark-800 focus:border-emerald-500 rounded-xl text-xs text-emerald-100 placeholder-emerald-700 outline-none transition-colors">
+                    </div>
+
+                    <button onclick="loadRemoteVideoList(true)" title="重新抓取清單"
+                        class="h-8 px-2.5 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 hover:border-emerald-500/40 text-emerald-300 text-xs flex items-center gap-1.5 shrink-0 transition-colors">
+                        <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+                        <span class="hidden sm:inline">重整</span>
+                    </button>
+
+                    <button onclick="closeRemoteListView()" title="關閉清單"
+                        class="h-8 px-2.5 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 hover:border-red-500/40 text-emerald-300 hover:text-red-300 text-xs flex items-center gap-1.5 shrink-0 transition-colors">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                        <span class="hidden sm:inline">關閉</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 載入中狀態 -->
+            <div id="remote-list-loading" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-10 h-10 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin mb-3"></div>
+                <p class="text-xs sm:text-sm text-emerald-200 font-medium">正在取得清單資料...</p>
+                <p class="text-[11px] text-emerald-500/80 mt-1">https://h.jwint.net/videoListForPlayer.json</p>
+            </div>
+
+            <!-- 取得失敗狀態 -->
+            <div id="remote-list-error" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto">
+                <div class="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 mb-3">
+                    <i class="fa-solid fa-cloud-exclamation text-lg"></i>
+                </div>
+                <p class="text-sm font-semibold text-emerald-50 mb-1">無法載入清單</p>
+                <p id="remote-list-error-msg" class="text-xs text-red-300/90 mb-4 break-words">連線失敗或跨來源存取受限，請稍後再試。</p>
+                <div class="flex items-center gap-2">
+                    <button onclick="loadRemoteVideoList(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-emeraldDark-950 font-semibold text-xs transition-colors">
+                        重新嘗試
+                    </button>
+                    <button onclick="closeRemoteListView()" class="px-4 py-2 rounded-xl bg-emeraldDark-900 hover:bg-emeraldDark-800 border border-emeraldDark-700 text-emerald-300 text-xs transition-colors">
+                        返回播放器
+                    </button>
+                </div>
+            </div>
+
+            <!-- 清單卡片網格區 -->
+            <div id="remote-list-grid-wrapper" class="flex-1 min-h-0 overflow-y-auto emerald-scroll p-3 sm:p-5">
+                <div id="remote-list-grid" class="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3"></div>
+                <div id="remote-list-empty-filter" class="hidden py-12 text-center text-xs text-emerald-500/80">
+                    找不到符合篩選條件的項目
+                </div>
+            </div>
         </div>
-    </div>
 
-    <div id="countdown" >
-		<!--div><h4>🔊 Countdown</h4></div-->
-		<div class="btn-grid-2">
-        <div><input type="number" id="minutes" placeholder="Mins"></div>
-        <div><button onclick="startTimer()">Send</button></div>
-		</div>
-    </div>
-    
-    <div class="control-group">
-		<!--h4>🔊 Video</h4-->
-		<div class="btn-grid-2">
-			<div id="uID" style="text-align:center; padding: 10px; background: transparent;"></div> 
-			<!--div id="closeWindow" style="background: transparent; padding: 0;"-->
-	        <button id="closeWindowBnt" onclick="window.close()" style="width: 100%; background-color: #FF453A;">Close</button>
-		</div>
-    </div>
-</div>
+        <!-- 無法嵌入播放時的備用外連引導卡片（預設隱藏，錯誤時主畫面回到預設畫面） -->
+        <div id="playback-error-overlay" class="hidden absolute inset-0 z-20 bg-emeraldDark-950/92 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+            <div class="max-w-md w-full bg-emeraldDark-900 border border-red-500/30 rounded-2xl p-6 shadow-2xl flex flex-col items-center">
+                <div class="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 mb-3">
+                    <i class="fa-brands fa-youtube text-xl"></i>
+                </div>
+                <p id="overlay-error-title" class="text-sm sm:text-base font-semibold text-emerald-50 mb-1.5">無法在此內嵌播放器中播放</p>
+                <p id="overlay-error-desc" class="text-xs text-emerald-300/75 mb-4">此影片可能已停用嵌入播放或限制外部存取，請點擊下方連結前往 YouTube 開啟：</p>
+                <a id="overlay-yt-link" href="#" target="_blank" rel="noopener noreferrer"
+                    class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-emeraldDark-950 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 mb-2.5">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <span>前往 YouTube 觀看（開新分頁）</span>
+                </a>
+                <a id="overlay-yt-raw-url" href="#" target="_blank" rel="noopener noreferrer"
+                    class="text-xs text-emerald-400 hover:text-emerald-300 underline underline-offset-2 break-all select-all">
+                </a>
+            </div>
+        </div>
 
-<script>
-// 注意：這裡將 iframe 修改為 aspect-ratio: 16/9，取代 100dvh
-const allText = `<iframe id="Plys" 
-src="https://www.youtube.com/embed/AAURL?loop=0&playlist=AAURL&autoplay=1&enablejsapi=1&playsinline=1" 
-title="" frameborder="0" 
-allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+        <!-- 內嵌播放器容器 -->
+        <div id="player-wrapper" class="hidden video-mode-iframe-wrapper">
+            <div id="embed-player-container" class="w-full h-full"></div>
+        </div>
 
-let nowID = ""; 
-var player; 
-    
-function getID(url) {
-        const regex = /[?&]v=([A-Za-z0-9_-]{11})|youtu\.be\/([A-Za-z0-9_-]{11})|\/shorts\/([A-Za-z0-9_-]{11})/;
-        const match = url.match(regex);
-        return match ? (match[1] || match[2] || match[3]) : "no";
-    }
-    
-function handleID(id){
-        if(id.length > 11){
-            id = getID(id);
-        }
-        if (id.length === 11){
-            const updateURL = allText.replaceAll('AAURL',id);
-            document.getElementById("allT").innerHTML = updateURL ;
-            nUrl = "https://h.jwint.net/b?"+nowID;
-            document.getElementById("uID").innerHTML = `<a href="${nUrl}" style="color: #0A84FF;">${id}</a>` ;
-        }else {
-            document.getElementById("allT").innerHTML = "<h3 style='padding:20px; text-align:center;'>Hello World</h3>" ;
-        }   
-    }
+        <!-- 純聲音模式極簡黑膠視覺卡片 -->
+        <div id="audio-card" class="hidden w-full h-full flex flex-col items-center justify-center p-6 relative overflow-hidden">
+            <!-- 背景微光暈 -->
+            <div id="audio-bg-blur" class="absolute inset-0 opacity-15 bg-cover bg-center blur-3xl scale-125 pointer-events-none"></div>
+            <div class="absolute inset-0 bg-[radial-gradient(circle,rgba(6,78,59,0.15)_0%,rgba(6,11,8,0.85)_70%,#060b08_100%)] pointer-events-none"></div>
 
-function extractMiddle(str) {
-        const prefix = "FsdGVkX19JAx6y6XDUsl0czQsdOahaolUSW";
-        const suffix = "TiT62peYwEcQqvk4bBB7Kb5cBGVAW";
-        
-        if (str.startsWith(prefix) && str.endsWith(suffix)) {
-            nowID = str;
-            const middle = str.slice(prefix.length, -suffix.length);
-            return middle;
-        } else {
-            console.log("nomatch");
-            return "nomatch";
-        }
-    }
+            <!-- 圓形黑膠封面 -->
+            <div class="relative z-10 w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56 rounded-full p-2 bg-gradient-to-tr from-emerald-900/60 via-emeraldDark-800 to-emerald-500/30 border border-emerald-500/30 shadow-2xl shadow-emerald-950 mb-5 flex items-center justify-center">
+                <div id="vinyl-disc" class="w-full h-full rounded-full overflow-hidden relative animate-spin-slow paused-animation">
+                    <img id="audio-thumbnail" src="" alt="音訊封面"
+                         onerror="this.src='https://placehold.co/480x480/0c1611/10b981?text=Audio'"
+                         class="w-full h-full object-cover">
+                    <!-- 黑膠中心孔 -->
+                    <div class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-emeraldDark-950 border-2 border-emerald-500/50 shadow-inner"></div>
+                </div>
+            </div>
 
-function checkUrlPara() {
-        const lastPart = window.location.search.slice(1);
-        if ( lastPart === ""){
-            document.getElementById("allT").innerHTML = "<h3 style='padding:20px; text-align:center;'>hello!</h3>";
-        }else{
-            const pID = extractMiddle(lastPart);
-            handleID(pID);
-        }
-    }
+            <!-- 標題、清單曲目資訊與等化器波紋 -->
+            <div class="relative z-10 flex flex-col items-center text-center max-w-lg px-4">
+                <!-- 播放清單曲目徽章 -->
+                <div id="playlist-badge" class="hidden mb-2 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-medium text-emerald-300">
+                    播放清單
+                </div>
 
-checkUrlPara();
+                <h2 id="audio-title" class="text-base sm:text-lg md:text-xl font-bold text-emerald-50 break-words mb-1 select-text cursor-text">
+                    正在讀取媒體資訊...
+                </h2>
+                <p id="audio-author" class="text-xs text-emerald-400/70 mb-4 truncate max-w-full">
+                    純聲音串流模式
+                </p>
 
-function startTimer() {
-        const minutes = parseFloat(document.getElementById('minutes').value);
-        if ( minutes === 0){
-            window.location.href = "https://h.jwint.net/HelloWorld?"+nowID;
-        }
-        if (isNaN(minutes) || minutes <= 0) {
-            alert('Please enter a positive number!');
-            return;
-        }
-        document.getElementById('minutes').placeholder = "Timer: " + minutes + "m";
-        document.getElementById('minutes').value = "";
-        const ms = minutes * 60 * 1000;
-        setTimeout(() => {
-            console.log('Time is up!');
-            window.location.href = "https://h.jwint.net/HelloWorld?"+nowID;
-        }, ms);
-    }
+                <!-- 翠綠動態音訊等化器 -->
+                <div class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-emeraldDark-900/90 border border-emeraldDark-800">
+                    <div id="equalizer-bars" class="flex items-end gap-1 h-6">
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                    </div>
+                    <span id="eq-label" class="text-xs font-medium text-emerald-300/90">準備就緒</span>
+                </div>
+            </div>
+        </div>
+    </main>
 
-// ----------------------------------------------------
-// YouTube API 邏輯
-// ----------------------------------------------------
-function onYouTubeIframeAPIReady() {
-    console.log("YouTube API Loaded.");
-    if (document.getElementById('Plys')) {
-        player = new YT.Player('Plys', {
-            events: {
-                'onReady': onPlayerReady
-            }
-        });
-    }
-}
+    <!-- 3. 精簡底部控制列 -->
+    <footer id="controls-panel" class="shrink-0 z-20 bg-emeraldDark-900/95 backdrop-blur-md border-t border-emeraldDark-800 px-3 py-2 sm:px-5 sm:py-3 opacity-45 pointer-events-none transition-opacity duration-200">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center sm:justify-center gap-2 sm:gap-3">
+            
+            <!-- 進度條與時間顯示（僅純聲音模式顯示） -->
+            <div id="progress-bar-container" class="hidden w-full sm:flex-1 items-center gap-2 order-1 sm:order-2">
+                <span id="current-time" class="text-[11px] sm:text-xs font-mono text-emerald-400/80 w-10 sm:w-12 text-right shrink-0">00:00</span>
+                <input type="range" id="seek-slider" min="0" max="100" value="0" step="0.1"
+                    class="emerald-slider flex-1 min-w-0">
+                <span id="total-duration" class="text-[11px] sm:text-xs font-mono text-emerald-400/80 w-10 sm:w-12 shrink-0">00:00</span>
+            </div>
 
-function onPlayerReady(event) {
-    console.log("Player bound.");
-}
+            <!-- 按鈕控制群組 -->
+            <div class="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2 order-2 sm:order-1">
+                
+                <!-- 播放清單控制群組（貼入播放清單時自動顯示：回到第一首、上一首、第幾首選單、下一首、隨機） -->
+                <div id="playlist-controls" class="hidden flex items-center gap-1 sm:gap-1.5 pr-1.5 border-r border-emeraldDark-800">
+                    <button id="btn-first-track" onclick="playFirstTrack()" title="回到第一首"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-300 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-backward-fast text-xs"></i>
+                    </button>
 
-function setSpeed(speed) {
-    if(player && player.setPlaybackRate) {
-        player.setPlaybackRate(speed);
-    }
-}
+                    <button id="btn-prev-track" onclick="prevTrack()" title="上一首"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-300 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-backward-step text-xs"></i>
+                    </button>
 
-function seekVideo(seconds) {
-    if(player && player.getCurrentTime) {
-        var currentTime = player.getCurrentTime();
-        player.seekTo(currentTime + seconds, true);
-    }
-}
+                    <!-- 曲目選擇下拉選單：顯示目前第幾首並可直接選擇第幾首播放 -->
+                    <div class="relative">
+                        <select id="playlist-track-select" onchange="selectPlaylistTrack(this.value)" title="選擇播放清單第幾首"
+                            class="emerald-select h-8 sm:h-9 pl-2 pr-6 bg-emeraldDark-950 hover:bg-emeraldDark-850 border border-emeraldDark-800 focus:border-emerald-500 rounded-xl text-xs font-medium text-emerald-200 outline-none cursor-pointer transition-colors">
+                            <option value="0">第 1 首</option>
+                        </select>
+                    </div>
 
-function changeVolume(amount) {
-    if (player && player.getVolume && player.setVolume) {
-        // 取得目前音量 (0~100)
-        let currentVol = player.getVolume();
-        // 計算新音量
-        let newVol = currentVol + amount;
-        
-        // 確保音量不會超出 0 到 100 的範圍
-        if (newVol > 100) newVol = 100;
-        if (newVol < 0) newVol = 0;
-        
-        // 如果原本是靜音狀態，調整音量時自動解除靜音
-        if (player.isMuted()) {
-            player.unMute();
-        }
-        
-        // 設定新音量
-        player.setVolume(newVol);
-    }
-}
+                    <button id="btn-next-track" onclick="nextTrack()" title="下一首"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-300 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-forward-step text-xs"></i>
+                    </button>
 
-</script>
+                    <button id="btn-shuffle" onclick="toggleShuffle()" aria-pressed="false" title="隨機播放：已關閉"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-500/60 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-shuffle text-xs"></i>
+                    </button>
+                </div>
 
-<script src="https://www.youtube.com/iframe_api"></script>
+                <!-- 播放 / 暫停、快轉與三段式重複播放 -->
+                <div class="flex items-center gap-1 sm:gap-1.5">
+                    <!-- 倒退 300 秒 -->
+                    <button onclick="skipTime(-300)" title="倒退 300 秒 (5 分鐘)"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-200 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-backward text-xs"></i>
+                    </button>
 
+                    <!-- 倒退 10 秒 -->
+                    <button onclick="skipTime(-10)" title="倒退 10 秒"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-300/90 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-rotate-left text-xs"></i>
+                    </button>
+
+                    <!-- 播放 / 暫停 -->
+                    <button id="btn-play-pause" onclick="togglePlayPause()" title="播放 / 暫停"
+                        class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emeraldDark-950 shadow-md shadow-emerald-500/20 flex items-center justify-center transition-all active:scale-95">
+                        <i id="icon-play-pause" class="fa-solid fa-play text-sm ml-0.5"></i>
+                    </button>
+
+                    <!-- 前進 10 秒 -->
+                    <button onclick="skipTime(10)" title="前進 10 秒"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-300/90 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-rotate-right text-xs"></i>
+                    </button>
+
+                    <!-- 前進 300 秒 -->
+                    <button onclick="skipTime(300)" title="前進 300 秒 (5 分鐘)"
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emeraldDark-950 hover:bg-emeraldDark-800 border border-emeraldDark-800 text-emerald-200 flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-forward text-xs"></i>
+                    </button>
+
+                </div>
+
+                <!-- 速度下拉選單 + 睡眠定時選單 + 音量控制 -->
+                <div class="flex items-center gap-1.5 sm:gap-2 sm:order-3">
+                    <!-- 播放速度下拉選單 -->
+                    <div class="relative">
+                        <select id="speed-select" onchange="changePlaybackSpeed(this.value)" title="播放速度"
+                            class="emerald-select h-8 sm:h-9 pl-2 pr-6 bg-emeraldDark-950 hover:bg-emeraldDark-850 border border-emeraldDark-800 focus:border-emerald-500 rounded-xl text-xs font-medium text-emerald-200 outline-none cursor-pointer transition-colors">
+                            <option value="0.5">0.5x</option>
+                            <option value="0.6">0.6x</option>
+                            <option value="0.7">0.7x</option>
+                            <option value="0.8">0.8x</option>
+                            <option value="0.9">0.9x</option>
+                            <option value="1" selected>1.0x</option>
+                            <option value="1.1">1.1x</option>
+                            <option value="1.2">1.2x</option>
+                            <option value="1.3">1.3x</option>
+                            <option value="1.4">1.4x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2.0">2.0x</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <!-- 重複播放切換按鈕（支援：重複整個列表 / 重複單曲 / 不重複） -->
+                        <button id="btn-loop" onclick="cycleLoopMode()" aria-label="重複播放模式" title="重複播放：重複整個列表（點擊切換為重複單曲）"
+                            class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/60 text-emerald-300 flex items-center justify-center transition-all active:scale-95">
+                            <i class="fa-solid fa-repeat text-xs"></i>
+                            <span id="loop-one-badge" class="hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 text-emeraldDark-950 text-[9px] font-bold flex items-center justify-center leading-none shadow">1</span>
+                        </button>
+                    </div>
+                    
+                    <!-- 睡眠定時下拉選單（15分鐘間隔至2小時） -->
+                    <div id="sleep-timer-box" class="flex items-center bg-emeraldDark-950 border border-emeraldDark-800 rounded-xl h-8 sm:h-9 px-1.5 transition-colors">
+                        <i id="icon-sleep-timer" class="fa-regular fa-clock text-xs text-emerald-400/80 ml-1 shrink-0"></i>
+                        <select id="sleep-timer-select" onchange="setSleepTimer(this.value)" title="睡眠定時停止播放"
+                            class="emerald-select h-full pl-1.5 pr-6 bg-transparent text-xs font-medium text-emerald-200 outline-none cursor-pointer">
+                            <option value="0" selected>定時: 關</option>
+                            <option value="15">15 分鐘</option>
+                            <option value="30">30 分鐘</option>
+                            <option value="45">45 分鐘</option>
+                            <option value="60">1 小時</option>
+                            <option value="75">1 小時 15 分</option>
+                            <option value="90">1 小時 30 分</option>
+                            <option value="105">1 小時 45 分</option>
+                            <option value="120">2 小時</option>
+                        </select>
+                        <span id="sleep-countdown" class="hidden text-[11px] font-mono text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded-md mr-0.5 shrink-0"></span>
+                    </div>
+
+                    <!-- 靜音與音量滑桿 -->
+                    <div class="flex items-center gap-1.5 bg-emeraldDark-950 border border-emeraldDark-800 rounded-xl px-2 sm:px-2.5 h-8 sm:h-9">
+                        <button id="btn-mute" onclick="toggleMute()" title="靜音 / 取消靜音"
+                            class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center text-emerald-400 hover:text-emerald-300 transition-colors">
+                            <i id="icon-volume" class="fa-solid fa-volume-high text-xs"></i>
+                        </button>
+                        <input type="range" id="volume-slider" min="0" max="100" value="100"
+                            class="emerald-slider w-12 sm:w-20">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- 載入外部嵌入式播放器 API -->
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script src="generateToken.js?v=11"></script>
+    <script src="b.js?v=11"></script>
 </body>
 </html>
