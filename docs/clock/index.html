@@ -511,6 +511,94 @@
       flex-shrink: 0;
     }
 
+    /* Screen Wake Lock Toggle Button */
+    .wake-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      margin-left: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--ctrl-border);
+      background-color: var(--ctrl-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ctrl-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      outline: none;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .wake-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .wake-btn:hover {
+      background-color: var(--ctrl-hover);
+      border-color: var(--ctrl-focus);
+    }
+
+    .wake-btn:focus-visible {
+      border-color: var(--ctrl-focus);
+      box-shadow: 0 0 0 3px rgba(140, 210, 168, 0.16);
+    }
+
+    .wake-btn[data-state="active"] {
+      color: var(--status-ok);
+      border-color: rgba(40, 150, 90, 0.48);
+      box-shadow: 0 0 0 2px rgba(40, 150, 90, 0.16);
+    }
+
+    .wake-btn[data-state="pending"] {
+      color: var(--status-warn);
+      border-color: rgba(212, 138, 41, 0.48);
+      box-shadow: 0 0 0 2px rgba(212, 138, 41, 0.16);
+    }
+
+    .wake-btn[data-state="off"] {
+      color: var(--ctrl-muted);
+      opacity: 0.72;
+    }
+
+    .wake-btn[data-state="unsupported"] {
+      color: var(--ctrl-muted);
+      opacity: 0.45;
+    }
+
+    /* Non-intrusive floating toast for Wake Lock notices */
+    .toast-msg {
+      position: fixed;
+      left: 50%;
+      bottom: max(58px, calc(env(safe-area-inset-bottom) + 52px));
+      transform: translate(-50%, 10px);
+      max-width: min(92vw, 380px);
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--ctrl-border);
+      background-color: rgba(8, 24, 17, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--ctrl-text);
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 40;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast-msg.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
     /* Narrow Mobile Portrait Layout */
     @media (min-width: 561px) and (max-width: 680px) and (orientation: portrait) {
       .control-bar {
@@ -604,8 +692,23 @@
         <line x1="2" y1="20" x2="22" y2="20"></line>
       </svg>
       <span id="localTime">--:--:--</span>
+      <button type="button" class="wake-btn" id="wakeBtn" data-state="pending" aria-label="螢幕常亮" aria-pressed="true" title="螢幕常亮待啟用（點擊螢幕或此按鈕重試）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+      </button>
     </div>
   </footer>
+
+  <div class="toast-msg" id="toastMsg" role="status" aria-live="polite"></div>
 
   <script>
     (() => {
@@ -659,6 +762,129 @@
       const statusDot = document.getElementById('statusDot');
       const ntpSelect = document.getElementById('ntpSelect');
       const tzSelect = document.getElementById('tzSelect');
+      const wakeBtn = document.getElementById('wakeBtn');
+      const toastMsg = document.getElementById('toastMsg');
+
+      // Screen Wake Lock state (enabled by default)
+      const isWakeLockSupported = Boolean(
+        'wakeLock' in navigator && typeof navigator.wakeLock?.request === 'function'
+      );
+      let keepAwakeEnabled = true;
+      let wakeLockSentinel = null;
+      let wakeLockPending = false;
+      let toastTimerId = null;
+
+      /**
+       * Shows a brief non-intrusive floating toast without causing layout shift.
+       */
+      function showToast(text, durationMs = 3000) {
+        if (!toastMsg) return;
+        toastMsg.textContent = text;
+        toastMsg.classList.add('visible');
+        if (toastTimerId) clearTimeout(toastTimerId);
+        toastTimerId = setTimeout(() => {
+          toastMsg.classList.remove('visible');
+          toastTimerId = null;
+        }, durationMs);
+      }
+
+      /**
+       * Updates the compact Wake Lock toggle button's visual state & tooltip.
+       */
+      function updateWakeLockUI() {
+        if (!wakeBtn) return;
+
+        if (!window.isSecureContext) {
+          wakeBtn.dataset.state = 'unsupported';
+          wakeBtn.setAttribute('aria-pressed', 'false');
+          wakeBtn.title = '目前環境不支援螢幕常亮（需使用 HTTPS 或 localhost）';
+          return;
+        }
+
+        if (!isWakeLockSupported) {
+          wakeBtn.dataset.state = 'unsupported';
+          wakeBtn.setAttribute('aria-pressed', 'false');
+          wakeBtn.title = '此瀏覽器不支援 Wake Lock API';
+          return;
+        }
+
+        if (!keepAwakeEnabled) {
+          wakeBtn.dataset.state = 'off';
+          wakeBtn.setAttribute('aria-pressed', 'false');
+          wakeBtn.title = '螢幕常亮已關閉（點擊開啟）';
+          return;
+        }
+
+        if (wakeLockSentinel) {
+          wakeBtn.dataset.state = 'active';
+          wakeBtn.setAttribute('aria-pressed', 'true');
+          wakeBtn.title = '螢幕常亮中（點擊關閉）';
+        } else {
+          wakeBtn.dataset.state = 'pending';
+          wakeBtn.setAttribute('aria-pressed', 'true');
+          wakeBtn.title = '螢幕常亮待啟用（點擊螢幕或此按鈕重試）';
+        }
+      }
+
+      /**
+       * Acquires the screen Wake Lock using standard Wake Lock API with concurrency guard.
+       */
+      async function requestWakeLock() {
+        if (!keepAwakeEnabled || !isWakeLockSupported || !window.isSecureContext) {
+          updateWakeLockUI();
+          return;
+        }
+        if (document.visibilityState !== 'visible' || wakeLockSentinel || wakeLockPending) {
+          updateWakeLockUI();
+          return;
+        }
+
+        wakeLockPending = true;
+        try {
+          const sentinel = await navigator.wakeLock.request('screen');
+          if (!keepAwakeEnabled) {
+            await sentinel.release().catch(() => {});
+            wakeLockSentinel = null;
+          } else {
+            wakeLockSentinel = sentinel;
+            sentinel.addEventListener('release', () => {
+              if (wakeLockSentinel === sentinel) {
+                wakeLockSentinel = null;
+              }
+              updateWakeLockUI();
+            });
+          }
+        } catch {
+          wakeLockSentinel = null;
+        } finally {
+          wakeLockPending = false;
+          updateWakeLockUI();
+        }
+      }
+
+      /**
+       * Releases any active WakeLockSentinel cleanly.
+       */
+      async function releaseWakeLock() {
+        const sentinel = wakeLockSentinel;
+        wakeLockSentinel = null;
+        if (sentinel) {
+          try {
+            await sentinel.release();
+          } catch {}
+        }
+        updateWakeLockUI();
+      }
+
+      /**
+       * Retries acquiring Wake Lock on user gestures when blocked by browser autoplay/gesture policies.
+       */
+      function handleUserGestureWakeRetry(event) {
+        if (wakeBtn && wakeBtn.contains(event.target)) return;
+        if (keepAwakeEnabled && !wakeLockSentinel && document.visibilityState === 'visible') {
+          requestWakeLock();
+        }
+      }
 
       /**
        * Builds the DOM & inline SVG mounting rod + interlocked chain-link hinges
@@ -1137,6 +1363,43 @@
 
       clockStage.addEventListener('dblclick', toggleFullscreen);
 
+      wakeBtn.addEventListener('dblclick', (event) => {
+        event.stopPropagation();
+      });
+
+      wakeBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (!window.isSecureContext) {
+          showToast('目前環境不支援螢幕常亮（需使用 HTTPS 或 localhost）');
+          updateWakeLockUI();
+          return;
+        }
+        if (!isWakeLockSupported) {
+          showToast('此瀏覽器不支援 Wake Lock API');
+          updateWakeLockUI();
+          return;
+        }
+
+        keepAwakeEnabled = !keepAwakeEnabled;
+        if (keepAwakeEnabled) {
+          requestWakeLock();
+        } else {
+          releaseWakeLock();
+        }
+      });
+
+      // Retry Wake Lock on user gestures in case initial auto-acquire was blocked
+      document.addEventListener('pointerdown', handleUserGestureWakeRetry, { passive: true });
+      document.addEventListener('touchstart', handleUserGestureWakeRetry, { passive: true });
+      document.addEventListener('click', handleUserGestureWakeRetry);
+      document.addEventListener('keydown', handleUserGestureWakeRetry);
+
+      window.addEventListener('pageshow', () => {
+        if (document.visibilityState === 'visible' && keepAwakeEnabled) {
+          requestWakeLock();
+        }
+      });
+
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           renderMainClock(false);
@@ -1144,6 +1407,7 @@
           syncTime();
           scheduleMainTick();
           scheduleLocalTick();
+          if (keepAwakeEnabled) requestWakeLock();
         }
       });
 
@@ -1173,6 +1437,8 @@
       scheduleLocalTick();
       syncTime();
       syncTimerId = setInterval(syncTime, RESYNC_INTERVAL_MS);
+      updateWakeLockUI();
+      requestWakeLock();
     })();
   </script>
 </body>
