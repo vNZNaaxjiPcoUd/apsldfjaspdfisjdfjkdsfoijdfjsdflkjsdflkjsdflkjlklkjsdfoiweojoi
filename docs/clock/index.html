@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#E6F4EA">
+  <meta name="theme-color" content="#000000">
   <title>Clock</title>
   <style>
     :root {
@@ -19,6 +19,19 @@
       --status-ok: #28965A;
       --status-warn: #D48A29;
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+      /* Dark-mode flip card & control adaptations so everything is crisp on #000000 -> #001d08 */
+      --card-top: #18412F;
+      --card-bottom: #0C2319;
+      --card-digit: #EFF8F2;
+      --card-border: rgba(155, 224, 180, 0.18);
+      --card-rim-highlight: rgba(255, 255, 255, 0.09);
+      --ctrl-bg: rgba(16, 44, 31, 0.62);
+      --ctrl-hover: rgba(26, 68, 48, 0.78);
+      --ctrl-border: rgba(140, 210, 168, 0.22);
+      --ctrl-focus: rgba(140, 210, 168, 0.52);
+      --ctrl-text: #D7EDE0;
+      --ctrl-muted: #7BB094;
     }
 
     *, *::before, *::after {
@@ -28,12 +41,11 @@
     }
 
     html, body {
-      width: 100%;
-      height: 100%;
+      width: 100vw;
       height: 100dvh;
       overflow: hidden;
       background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
-      color: var(--digit-color);
+      color: var(--ctrl-text);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -66,366 +78,310 @@
       cursor: pointer;
     }
 
-    /* Main Clock Container with safe default --u before JS fitClock() runs */
+    /* Main Clock Container driven by --u from fitClock() */
     .main-clock {
       --u: 64px;
+      --pair-gap: calc(var(--u) * 0.08);
+      --group-gap: calc(var(--u) * 0.06);
+      --colon-w: calc(var(--u) * 0.24);
+      --row-gap: calc(var(--u) * 0.14);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0;
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
       font-weight: 700;
     }
 
-    /* =====================================================================
-       Layout strictly keyed off #mainClock[data-layout] (set by fitClock())
-       No conflicting @media (orientation: ...) rules.
-       ===================================================================== */
+    /* Digit Pairs */
+    .digit-pair {
+      --cw: var(--u);
+      --ch: calc(var(--u) * 1.38);
+      display: flex;
+      align-items: center;
+      gap: var(--pair-gap);
+      flex-shrink: 0;
+    }
 
-    /* Landscape: total width 5.72u (safe denom 5.86), total height 1.38u (safe denom 1.52) */
+    .digit-pair.ss {
+      --ss-scale: 0.50;
+      --cw: calc(var(--u) * var(--ss-scale));
+      --ch: calc(var(--u) * var(--ss-scale) * 1.38);
+      gap: calc(var(--u) * 0.05);
+    }
+
+    /* Layout strictly keyed off #mainClock[data-layout] */
     #mainClock[data-layout="landscape"] {
       flex-direction: row;
       align-items: flex-end;
       justify-content: center;
-      gap: 0;
+      gap: var(--group-gap);
     }
 
-    #mainClock[data-layout="landscape"] .card-lg {
-      --card-w: var(--u);
-      --card-h: calc(var(--u) * 1.38);
-    }
-
-    #mainClock[data-layout="landscape"] .card-sm {
-      --card-w: calc(var(--u) * 0.52);
-      --card-h: calc(var(--u) * 0.7176);
-    }
-
-    #mainClock[data-layout="landscape"] .group-hh,
-    #mainClock[data-layout="landscape"] .group-mm {
-      display: flex;
+    #mainClock[data-layout="portrait"] {
+      flex-direction: column;
       align-items: center;
-      gap: calc(var(--u) * 0.06);
+      justify-content: center;
+      gap: var(--row-gap);
     }
 
-    #mainClock[data-layout="landscape"] .group-ss {
-      display: flex;
-      align-items: center;
-      gap: calc(var(--u) * 0.04);
+    #mainClock[data-layout="portrait"] .colon {
+      display: none;
     }
 
-    #mainClock[data-layout="landscape"] .colon-lg {
+    /* Colon Dot Separators (landscape only) */
+    .colon {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      width: calc(var(--u) * 0.28);
+      width: var(--colon-w);
       height: calc(var(--u) * 1.38);
+      margin-bottom: calc(var(--u) * 0.08);
       gap: calc(var(--u) * 0.28);
       flex-shrink: 0;
     }
 
-    #mainClock[data-layout="landscape"] .colon-lg::before,
-    #mainClock[data-layout="landscape"] .colon-lg::after {
+    .colon::before,
+    .colon::after {
       content: "";
       display: block;
       width: calc(var(--u) * 0.11);
       height: calc(var(--u) * 0.11);
       border-radius: 50%;
-      background-color: var(--muted-color);
-      opacity: 0.78;
-      box-shadow: 0 2px 4px rgba(21, 59, 43, 0.16);
+      background-color: #5D9677;
+      opacity: 0.85;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
     }
 
-    #mainClock[data-layout="landscape"] .colon-sm {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: calc(var(--u) * 0.24);
-      height: calc(var(--u) * 0.7176);
+    .colon.colon-sm {
+      width: calc(var(--u) * 0.20);
+      height: calc(var(--u) * 0.50 * 1.38);
+      margin-bottom: calc(var(--u) * 0.50 * 0.08);
       gap: calc(var(--u) * 0.14);
-      flex-shrink: 0;
     }
 
-    #mainClock[data-layout="landscape"] .colon-sm::before,
-    #mainClock[data-layout="landscape"] .colon-sm::after {
-      content: "";
-      display: block;
+    .colon.colon-sm::before,
+    .colon.colon-sm::after {
       width: calc(var(--u) * 0.07);
       height: calc(var(--u) * 0.07);
-      border-radius: 50%;
-      background-color: var(--muted-color);
-      opacity: 0.72;
-      box-shadow: 0 1px 3px rgba(21, 59, 43, 0.15);
-    }
-
-    /* Portrait: max width 2.06u (safe denom 2.20), total height 3.60u (safe denom 3.80) */
-    #mainClock[data-layout="portrait"] {
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0;
-    }
-
-    #mainClock[data-layout="portrait"] .colon-lg,
-    #mainClock[data-layout="portrait"] .colon-sm {
-      display: none;
-    }
-
-    #mainClock[data-layout="portrait"] .card-lg {
-      --card-w: var(--u);
-      --card-h: calc(var(--u) * 1.32);
-    }
-
-    #mainClock[data-layout="portrait"] .card-sm {
-      --card-w: calc(var(--u) * 0.50);
-      --card-h: calc(var(--u) * 0.66);
-    }
-
-    #mainClock[data-layout="portrait"] .group-hh {
-      display: flex;
-      align-items: center;
-      gap: calc(var(--u) * 0.06);
-      margin-bottom: calc(var(--u) * 0.14);
-    }
-
-    #mainClock[data-layout="portrait"] .group-mm {
-      display: flex;
-      align-items: center;
-      gap: calc(var(--u) * 0.06);
-      margin-bottom: calc(var(--u) * 0.16);
-    }
-
-    #mainClock[data-layout="portrait"] .group-ss {
-      display: flex;
-      align-items: center;
-      gap: calc(var(--u) * 0.04);
     }
 
     /* =====================================================================
-       Mechanical Split-Flap Flip Card (4-layer half-flap architecture)
+       Top-Hinged Full-Card Hanging Flip Card (NO Center Split Seam)
        ===================================================================== */
     .flip-card {
-      --card-r: calc(var(--card-w) * 0.11);
-      --card-fs: calc(var(--card-w) * 1.18);
-      width: var(--card-w);
-      height: var(--card-h);
+      --card-r: calc(var(--cw) * 0.12);
+      width: var(--cw);
+      height: var(--ch);
       position: relative;
-      z-index: 0;
-      perspective: calc(var(--card-w) * 3.8);
+      margin-top: calc(var(--cw) * 0.11);
+      margin-bottom: calc(var(--cw) * 0.08);
+      perspective: calc(var(--ch) * 3.8);
+      perspective-origin: 50% 42%;
       flex-shrink: 0;
     }
 
-    /* Stacked matte card base depth */
-    .flip-card::before {
-      content: "";
+    /* Stacked deck thickness sheets underneath each card */
+    .card-stack {
       position: absolute;
-      inset: 0;
-      transform: translateY(max(3px, calc(var(--card-w) * 0.03)));
-      background: #0E291D;
       border-radius: var(--card-r);
-      z-index: -1;
-      box-shadow:
-        0 calc(var(--card-w) * 0.06) calc(var(--card-w) * 0.18) rgba(12, 36, 26, 0.24),
-        0 2px 4px rgba(12, 36, 26, 0.18);
+      pointer-events: none;
     }
 
-    /* Common 4-layer flap properties */
-    .top-static,
-    .bottom-static,
-    .top-flip,
-    .bottom-flip {
+    .card-stack-1 {
+      left: 2.5%;
+      right: 2.5%;
+      top: 4%;
+      bottom: calc(var(--cw) * -0.04);
+      background: #091B13;
+      border: 1px solid rgba(155, 224, 180, 0.10);
+      z-index: 1;
+      box-shadow: 0 calc(var(--cw) * 0.05) calc(var(--cw) * 0.14) rgba(0, 0, 0, 0.65);
+    }
+
+    .card-stack-2 {
+      left: 5%;
+      right: 5%;
+      top: 7%;
+      bottom: calc(var(--cw) * -0.075);
+      background: #06130D;
+      border: 1px solid rgba(155, 224, 180, 0.07);
+      z-index: 0;
+      box-shadow: 0 calc(var(--cw) * 0.08) calc(var(--cw) * 0.22) rgba(0, 0, 0, 0.85);
+    }
+
+    /* Stationary base card & swinging top-hinged full card */
+    .card-base,
+    .card-swing {
       position: absolute;
-      left: 0;
-      right: 0;
-      height: 50%;
+      inset: 0;
+      border-radius: var(--card-r);
+      background: linear-gradient(180deg, var(--card-top) 0%, var(--card-bottom) 100%);
+      border: 1px solid var(--card-border);
+      box-shadow:
+        inset 0 1px 0 var(--card-rim-highlight),
+        0 calc(var(--cw) * 0.08) calc(var(--cw) * 0.18) rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
 
-    /* Top halves */
-    .top-static,
-    .top-flip {
-      top: 0;
-      border-radius: var(--card-r) var(--card-r) 0 0;
-      background: linear-gradient(180deg, #1F4B38 0%, #163A2B 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    .card-base {
+      z-index: 2;
     }
 
-    /* Bottom halves */
-    .bottom-static,
-    .bottom-flip {
-      bottom: 0;
-      border-radius: 0 0 var(--card-r) var(--card-r);
-      background: linear-gradient(180deg, #133325 0%, #194130 100%);
-      box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-    }
-
-    /* Static layers */
-    .top-static,
-    .bottom-static {
-      z-index: 1;
-      transform: translateZ(0);
-    }
-
-    /* Animated layers */
-    .top-flip {
-      z-index: 3;
-      transform-origin: center bottom;
-      pointer-events: none;
-      opacity: 0;
-    }
-
-    .bottom-flip {
+    .card-swing {
       z-index: 4;
-      transform-origin: center top;
-      pointer-events: none;
+      transform-origin: 50% 0%;
+      transform: rotateX(94deg) translateZ(1px);
       opacity: 0;
-    }
-
-    /* Dynamic shading overlays */
-    .top-flip::after,
-    .bottom-flip::after {
-      content: "";
-      position: absolute;
-      inset: 0;
       pointer-events: none;
-      opacity: 0;
+      will-change: transform, opacity;
     }
 
-    .top-flip::after {
-      background: #000000;
-    }
-
-    .bottom-flip::after {
-      background: #000000;
-    }
-
-    /* Full-card-height glyph aligned inside each half-flap */
-    .flap-glyph {
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 200%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: var(--card-fs);
+    /* Whole-digit typography */
+    .digit-glyph {
+      font-size: calc(var(--ch) * 0.70);
       font-weight: 700;
+      color: var(--card-digit);
       line-height: 1;
       font-variant-numeric: tabular-nums;
-      color: #F0F8F2;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+      letter-spacing: -0.04em;
+      padding-top: calc(var(--ch) * 0.085);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      position: relative;
+      z-index: 1;
     }
 
-    .top-static .flap-glyph,
-    .top-flip .flap-glyph {
-      top: 0;
+    /* Matching punched eyelet grommet holes aligned with top chain links */
+    .eyelet {
+      position: absolute;
+      top: 7.5%;
+      width: calc(var(--cw) * 0.085);
+      height: calc(var(--cw) * 0.085);
+      border-radius: 50%;
+      background: #040C08;
+      border: max(1px, calc(var(--cw) * 0.012)) solid rgba(155, 224, 180, 0.30);
+      box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.08);
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      pointer-events: none;
     }
 
-    .bottom-static .flap-glyph,
-    .bottom-flip .flap-glyph {
-      bottom: 0;
+    .eyelet.left { left: 26%; }
+    .eyelet.right { left: 74%; }
+
+    /* Dynamic shadow cast onto the stationary base card */
+    .cast-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.42) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
     }
 
-    /* Central dark split seam */
-    .card-seam {
+    /* Subtle angled specular sheen across swinging card */
+    .swing-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(175deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(0, 0, 0, 0.32) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Top mounting rod & interlocked chain-link hardware */
+    .hinge-hardware {
       position: absolute;
       left: 0;
-      right: 0;
-      top: 50%;
-      transform: translateY(-50%);
-      height: max(2px, calc(var(--card-w) * 0.015));
-      background: #0A1D15;
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+      top: calc(var(--cw) * -0.14);
+      width: 100%;
+      height: calc(var(--cw) * 0.30);
+      overflow: visible;
       z-index: 6;
       pointer-events: none;
     }
 
-    /* Left & right metallic hinge pins */
-    .hinge-l,
-    .hinge-r {
-      position: absolute;
-      top: 50%;
-      width: max(3px, calc(var(--card-w) * 0.036));
-      height: max(10px, calc(var(--card-w) * 0.145));
-      transform: translateY(-50%);
-      background: linear-gradient(180deg, #355D4B 0%, #10281E 50%, #2C5140 100%);
-      border-radius: 2px;
-      box-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      z-index: 7;
-      pointer-events: none;
+    /* Whole-Card Top-Hinged Drop Animation (620ms total) */
+    .flip-card.is-flipping .card-swing {
+      animation: wholeCardDrop 620ms both;
     }
 
-    .hinge-l {
-      left: calc(var(--card-w) * -0.008);
+    .flip-card.is-flipping .cast-shadow {
+      animation: castShadow 620ms both;
     }
 
-    .hinge-r {
-      right: calc(var(--card-w) * -0.008);
+    .flip-card.is-flipping .swing-sheen {
+      animation: swingSheen 620ms both;
     }
 
-    /* 3D Flip Animation (540ms total) */
-    .flip-card.is-flipping .top-flip {
-      animation: flipTop 270ms cubic-bezier(0.55, 0.05, 0.78, 0.35) both;
-    }
-
-    .flip-card.is-flipping .top-flip::after {
-      animation: shadeTop 270ms cubic-bezier(0.55, 0.05, 0.78, 0.35) both;
-    }
-
-    .flip-card.is-flipping .bottom-flip {
-      animation: flipBottom 270ms cubic-bezier(0.22, 0.65, 0.35, 1) 270ms both;
-    }
-
-    .flip-card.is-flipping .bottom-flip::after {
-      animation: shadeBottom 270ms cubic-bezier(0.22, 0.65, 0.35, 1) 270ms both;
-    }
-
-    @keyframes flipTop {
+    @keyframes wholeCardDrop {
       0% {
-        transform: rotateX(0deg);
+        transform: rotateX(94deg) translateZ(1px);
+        opacity: 0;
+        animation-timing-function: cubic-bezier(0.35, 0.0, 0.78, 0.32);
+      }
+      14% {
         opacity: 1;
       }
-      99% {
+      58% {
+        transform: rotateX(0deg) translateZ(1px);
         opacity: 1;
+        animation-timing-function: ease-out;
+      }
+      74% {
+        transform: rotateX(5.5deg) translateZ(1px);
+        opacity: 1;
+        animation-timing-function: ease-in-out;
+      }
+      87% {
+        transform: rotateX(0deg) translateZ(1px);
+        opacity: 1;
+        animation-timing-function: ease-out;
+      }
+      94% {
+        transform: rotateX(1.6deg) translateZ(1px);
+        opacity: 1;
+        animation-timing-function: ease-in-out;
       }
       100% {
-        transform: rotateX(-90deg);
-        opacity: 0;
-      }
-    }
-
-    @keyframes flipBottom {
-      0% {
-        transform: rotateX(90deg);
-        opacity: 0;
-      }
-      1% {
-        opacity: 1;
-      }
-      100% {
-        transform: rotateX(0deg);
+        transform: rotateX(0deg) translateZ(1px);
         opacity: 1;
       }
     }
 
-    @keyframes shadeTop {
+    @keyframes castShadow {
       0% {
         opacity: 0;
+        animation-timing-function: cubic-bezier(0.35, 0.0, 0.78, 0.32);
+      }
+      58% {
+        opacity: 0.78;
       }
       100% {
-        opacity: 0.52;
+        opacity: 0.78;
       }
     }
 
-    @keyframes shadeBottom {
+    @keyframes swingSheen {
       0% {
-        opacity: 0.42;
+        opacity: 0.72;
+        animation-timing-function: cubic-bezier(0.35, 0.0, 0.78, 0.32);
+      }
+      58% {
+        opacity: 0.04;
+      }
+      74% {
+        opacity: 0.16;
       }
       100% {
         opacity: 0;
@@ -433,16 +389,15 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .flip-card.is-flipping .top-flip,
-      .flip-card.is-flipping .bottom-flip,
-      .flip-card.is-flipping .top-flip::after,
-      .flip-card.is-flipping .bottom-flip::after {
+      .flip-card.is-flipping .card-swing,
+      .flip-card.is-flipping .cast-shadow,
+      .flip-card.is-flipping .swing-sheen {
         animation: none !important;
       }
     }
 
     /* =====================================================================
-       Bottom Control Bar (exact original layout & styling)
+       Bottom Control Bar (dark theme adapted)
        ===================================================================== */
     .control-bar {
       display: grid;
@@ -475,7 +430,7 @@
       justify-content: flex-end;
       gap: 7px;
       min-width: 0;
-      color: var(--secondary-color);
+      color: #99C8AE;
       font-variant-numeric: tabular-nums;
       font-size: clamp(0.82rem, 1.4vw, 0.95rem);
       font-weight: 500;
@@ -490,24 +445,24 @@
       background-color: var(--status-warn);
       flex-shrink: 0;
       transition: background-color 0.3s ease, box-shadow 0.3s ease;
-      box-shadow: 0 0 0 2px rgba(212, 138, 41, 0.18);
+      box-shadow: 0 0 0 2px rgba(212, 138, 41, 0.24);
     }
 
     .status-dot.synced {
       background-color: var(--status-ok);
-      box-shadow: 0 0 0 2px rgba(40, 150, 90, 0.2);
+      box-shadow: 0 0 0 2px rgba(40, 150, 90, 0.28);
     }
 
     /* Frosted Select Dropdowns */
     select.frosted-select {
       appearance: none;
       -webkit-appearance: none;
-      background-color: var(--surface-bg);
+      background-color: var(--ctrl-bg);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--ctrl-border);
       border-radius: 10px;
-      color: var(--digit-color);
+      color: var(--ctrl-text);
       font-family: var(--font-sans);
       font-size: clamp(0.75rem, 1.3vw, 0.86rem);
       font-weight: 500;
@@ -519,20 +474,25 @@
       overflow: hidden;
       white-space: nowrap;
       transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%233A6B54' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2395C7AB' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 9px center;
       background-size: 12px 12px;
     }
 
+    select.frosted-select option {
+      background-color: #091d13;
+      color: #e6f4ea;
+    }
+
     select.frosted-select:hover {
-      background-color: var(--surface-hover);
-      border-color: var(--border-focus);
+      background-color: var(--ctrl-hover);
+      border-color: var(--ctrl-focus);
     }
 
     select.frosted-select:focus-visible {
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(21, 59, 43, 0.1);
+      border-color: var(--ctrl-focus);
+      box-shadow: 0 0 0 3px rgba(140, 210, 168, 0.16);
     }
 
     .ntp-select {
@@ -547,7 +507,7 @@
     .local-clock-icon {
       width: 15px;
       height: 15px;
-      color: var(--muted-color);
+      color: var(--ctrl-muted);
       flex-shrink: 0;
     }
 
@@ -590,13 +550,13 @@
       body {
         padding:
           max(8px, env(safe-area-inset-top))
-          max(10px, env(safe-area-inset-right))
+          max(8px, env(safe-area-inset-right))
           max(8px, env(safe-area-inset-bottom))
-          max(10px, env(safe-area-inset-left));
+          max(8px, env(safe-area-inset-left));
       }
 
       .control-bar {
-        display: none !important;
+        display: none;
       }
     }
   </style>
@@ -605,73 +565,25 @@
   <main class="clock-stage" id="clockStage">
     <div class="main-clock" id="mainClock" data-layout="landscape" aria-live="off">
       <!-- Hours Pair -->
-      <div class="group-hh">
-        <div class="flip-card card-lg" id="dH1">
-          <div class="top-static"><span class="flap-glyph">-</span></div>
-          <div class="bottom-static"><span class="flap-glyph">-</span></div>
-          <div class="top-flip"><span class="flap-glyph">-</span></div>
-          <div class="bottom-flip"><span class="flap-glyph">-</span></div>
-          <div class="card-seam"></div>
-          <div class="hinge-l"></div>
-          <div class="hinge-r"></div>
-        </div>
-        <div class="flip-card card-lg" id="dH2">
-          <div class="top-static"><span class="flap-glyph">-</span></div>
-          <div class="bottom-static"><span class="flap-glyph">-</span></div>
-          <div class="top-flip"><span class="flap-glyph">-</span></div>
-          <div class="bottom-flip"><span class="flap-glyph">-</span></div>
-          <div class="card-seam"></div>
-          <div class="hinge-l"></div>
-          <div class="hinge-r"></div>
-        </div>
+      <div class="digit-pair hh">
+        <div class="flip-card" id="dH1"></div>
+        <div class="flip-card" id="dH2"></div>
       </div>
 
-      <span class="colon-lg" aria-hidden="true"></span>
+      <span class="colon" aria-hidden="true"></span>
 
       <!-- Minutes Pair -->
-      <div class="group-mm">
-        <div class="flip-card card-lg" id="dM1">
-          <div class="top-static"><span class="flap-glyph">-</span></div>
-          <div class="bottom-static"><span class="flap-glyph">-</span></div>
-          <div class="top-flip"><span class="flap-glyph">-</span></div>
-          <div class="bottom-flip"><span class="flap-glyph">-</span></div>
-          <div class="card-seam"></div>
-          <div class="hinge-l"></div>
-          <div class="hinge-r"></div>
-        </div>
-        <div class="flip-card card-lg" id="dM2">
-          <div class="top-static"><span class="flap-glyph">-</span></div>
-          <div class="bottom-static"><span class="flap-glyph">-</span></div>
-          <div class="top-flip"><span class="flap-glyph">-</span></div>
-          <div class="bottom-flip"><span class="flap-glyph">-</span></div>
-          <div class="card-seam"></div>
-          <div class="hinge-l"></div>
-          <div class="hinge-r"></div>
-        </div>
+      <div class="digit-pair mm">
+        <div class="flip-card" id="dM1"></div>
+        <div class="flip-card" id="dM2"></div>
       </div>
 
-      <span class="colon-sm" aria-hidden="true"></span>
+      <span class="colon colon-sm" aria-hidden="true"></span>
 
       <!-- Seconds Pair -->
-      <div class="group-ss">
-        <div class="flip-card card-sm" id="dS1">
-          <div class="top-static"><span class="flap-glyph">-</span></div>
-          <div class="bottom-static"><span class="flap-glyph">-</span></div>
-          <div class="top-flip"><span class="flap-glyph">-</span></div>
-          <div class="bottom-flip"><span class="flap-glyph">-</span></div>
-          <div class="card-seam"></div>
-          <div class="hinge-l"></div>
-          <div class="hinge-r"></div>
-        </div>
-        <div class="flip-card card-sm" id="dS2">
-          <div class="top-static"><span class="flap-glyph">-</span></div>
-          <div class="bottom-static"><span class="flap-glyph">-</span></div>
-          <div class="top-flip"><span class="flap-glyph">-</span></div>
-          <div class="bottom-flip"><span class="flap-glyph">-</span></div>
-          <div class="card-seam"></div>
-          <div class="hinge-l"></div>
-          <div class="hinge-r"></div>
-        </div>
+      <div class="digit-pair ss">
+        <div class="flip-card" id="dS1"></div>
+        <div class="flip-card" id="dS2"></div>
       </div>
     </div>
   </main>
@@ -703,7 +615,7 @@
       const STORAGE_KEY_NTP = 'ntp_clock_server';
       const RESYNC_INTERVAL_MS = 5 * 60 * 1000;
       const FETCH_TIMEOUT_MS = 4500;
-      const FLIP_FALLBACK_MS = 620;
+      const FLIP_SAFETY_MS = 700;
 
       const NTP_SERVERS = [
         { host: 'time.stdtime.gov.tw', label: 'time.stdtime.gov.tw (TW)' },
@@ -748,18 +660,83 @@
       const ntpSelect = document.getElementById('ntpSelect');
       const tzSelect = document.getElementById('tzSelect');
 
-      // Flip card controller objects
+      /**
+       * Builds the DOM & inline SVG mounting rod + interlocked chain-link hinges
+       * for each top-hinged full-card flip digit.
+       */
+      function buildCardMarkup(cardId) {
+        const rodGradId = `rodGrad-${cardId}`;
+        const ringGradId = `ringGrad-${cardId}`;
+        return `
+          <div class="card-stack card-stack-2" aria-hidden="true"></div>
+          <div class="card-stack card-stack-1" aria-hidden="true"></div>
+
+          <div class="card-base">
+            <span class="eyelet left" aria-hidden="true"></span>
+            <span class="eyelet right" aria-hidden="true"></span>
+            <span class="digit-glyph base-digit">-</span>
+            <div class="cast-shadow" aria-hidden="true"></div>
+          </div>
+
+          <div class="card-swing" aria-hidden="true">
+            <span class="eyelet left"></span>
+            <span class="eyelet right"></span>
+            <span class="digit-glyph swing-digit">-</span>
+            <div class="swing-sheen"></div>
+          </div>
+
+          <svg class="hinge-hardware" viewBox="0 0 100 30" aria-hidden="true">
+            <defs>
+              <linearGradient id="${rodGradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#7EA890"/>
+                <stop offset="48%" stop-color="#3D624E"/>
+                <stop offset="100%" stop-color="#16271E"/>
+              </linearGradient>
+              <linearGradient id="${ringGradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#CFE5D8"/>
+                <stop offset="52%" stop-color="#5F8770"/>
+                <stop offset="100%" stop-color="#243B2E"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Soft drop shadow behind horizontal rod -->
+            <rect x="4" y="6.8" width="92" height="4.2" rx="2.1" fill="rgba(0,0,0,0.55)"/>
+            <!-- Horizontal brushed metallic rod -->
+            <rect x="4" y="5" width="92" height="4.2" rx="2.1" fill="url(#${rodGradId})"/>
+            <!-- End caps -->
+            <rect x="2.2" y="4.2" width="3.4" height="5.8" rx="1.6" fill="#2A4637"/>
+            <rect x="94.4" y="4.2" width="3.4" height="5.8" rx="1.6" fill="#2A4637"/>
+
+            <!-- Left interlocked chain-link hinge -->
+            <g>
+              <!-- Soft shadow against card face -->
+              <rect x="23.2" y="10.8" width="6.2" height="14.2" rx="3.1" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="2.6"/>
+              <!-- Upper oval ring looping around the rod -->
+              <rect x="22.8" y="2.2" width="6.4" height="11.2" rx="3.2" fill="none" stroke="url(#${ringGradId})" stroke-width="2.2"/>
+              <!-- Lower interlocked link hanging down into the eyelet -->
+              <rect x="23.3" y="9.8" width="5.4" height="14.2" rx="2.7" fill="none" stroke="url(#${ringGradId})" stroke-width="2.1"/>
+            </g>
+
+            <!-- Right interlocked chain-link hinge -->
+            <g>
+              <rect x="71.2" y="10.8" width="6.2" height="14.2" rx="3.1" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="2.6"/>
+              <rect x="70.8" y="2.2" width="6.4" height="11.2" rx="3.2" fill="none" stroke="url(#${ringGradId})" stroke-width="2.2"/>
+              <rect x="71.3" y="9.8" width="5.4" height="14.2" rx="2.7" fill="none" stroke="url(#${ringGradId})" stroke-width="2.1"/>
+            </g>
+          </svg>
+        `;
+      }
+
       function createCardController(id) {
         const el = document.getElementById(id);
+        el.innerHTML = buildCardMarkup(id);
         return {
           el,
-          topStaticGlyph: el.querySelector('.top-static .flap-glyph'),
-          bottomStaticGlyph: el.querySelector('.bottom-static .flap-glyph'),
-          topFlipGlyph: el.querySelector('.top-flip .flap-glyph'),
-          bottomFlip: el.querySelector('.bottom-flip'),
-          bottomFlipGlyph: el.querySelector('.bottom-flip .flap-glyph'),
+          baseDigit: el.querySelector('.base-digit'),
+          swing: el.querySelector('.card-swing'),
+          swingDigit: el.querySelector('.swing-digit'),
           current: '-',
-          timerId: null,
+          timer: null,
           onEnd: null
         };
       }
@@ -787,8 +764,9 @@
       let mainFormatter = createTimeFormatter(currentTimeZone);
 
       /**
-       * Deterministically computes the exact unit size (--u) in px so the entire
-       * 6-card clock fits cleanly at ~90% of .clock-stage with zero clipping.
+       * Deterministically computes --u in px so all 6 hanging cards, top rods,
+       * chain links, colons, and stack depth shadows stay 100% visible at ~90%
+       * of .clock-stage with zero clipping across all aspect ratios.
        */
       function fitClock() {
         const stageW = clockStage.clientWidth;
@@ -798,90 +776,79 @@
         const isLandscape = stageW >= stageH * 1.05;
         mainClock.dataset.layout = isLandscape ? 'landscape' : 'portrait';
 
-        const maxW = stageW * 0.90;
-        const maxH = stageH * 0.90;
+        const wUnits = isLandscape ? 6.0 : 2.28;
+        const hUnits = isLandscape ? 1.66 : 4.46;
 
-        let u = isLandscape
-          ? Math.min(maxW / 5.86, maxH / 1.52)
-          : Math.min(maxW / 2.20, maxH / 3.80);
-
-        u = Math.max(10, Math.floor(u * 100) / 100);
+        let u = Math.max(16, Math.floor(Math.min((stageW * 0.90) / wUnits, (stageH * 0.90) / hUnits)));
         mainClock.style.setProperty('--u', `${u}px`);
 
-        // Mandatory post-layout safety clamp against actual bounding box
+        // Post-layout safety clamp against actual bounding box
         const rect = mainClock.getBoundingClientRect();
-        const safeW = stageW * 0.96;
-        const safeH = stageH * 0.96;
+        const safeW = stageW * 0.95;
+        const safeH = stageH * 0.95;
         if (rect.width > safeW || rect.height > safeH) {
           const scale = Math.min(safeW / rect.width, safeH / rect.height) * 0.98;
-          u = Math.max(10, Math.floor(u * scale * 100) / 100);
+          u = Math.max(16, Math.floor(u * scale));
           mainClock.style.setProperty('--u', `${u}px`);
         }
       }
 
       /**
-       * Finalizes any active flip animation on a card immediately.
+       * Immediately cleans up any in-flight flip animation on a card.
        */
       function clearFlip(card) {
-        if (card.timerId) {
-          clearTimeout(card.timerId);
-          card.timerId = null;
+        if (card.timer) {
+          clearTimeout(card.timer);
+          card.timer = null;
         }
         if (card.onEnd) {
-          card.bottomFlip.removeEventListener('animationend', card.onEnd);
+          card.swing.removeEventListener('animationend', card.onEnd);
           card.onEnd = null;
         }
         card.el.classList.remove('is-flipping');
       }
 
       /**
-       * Sets a card's displayed digit with optional 3D split-flap animation.
+       * Updates a card's digit with an optional whole-card top-hinged drop animation.
        */
-      function setDigit(card, nextChar, animate) {
+      function setDigit(card, nextDigit, animate) {
         if (!animate || reducedMotionQuery.matches) {
           clearFlip(card);
-          card.topStaticGlyph.textContent = nextChar;
-          card.bottomStaticGlyph.textContent = nextChar;
-          card.topFlipGlyph.textContent = nextChar;
-          card.bottomFlipGlyph.textContent = nextChar;
-          card.current = nextChar;
+          card.baseDigit.textContent = nextDigit;
+          card.swingDigit.textContent = nextDigit;
+          card.current = nextDigit;
           return;
         }
 
-        if (nextChar === card.current) return;
+        if (nextDigit === card.current) return;
 
-        // Finalize any pending flip first so we always start from a clean resting state
+        // Commit any in-flight flip first so we always start cleanly from rest
         if (card.el.classList.contains('is-flipping')) {
           clearFlip(card);
-          card.topStaticGlyph.textContent = card.current;
-          card.bottomStaticGlyph.textContent = card.current;
-          card.topFlipGlyph.textContent = card.current;
-          card.bottomFlipGlyph.textContent = card.current;
+          card.baseDigit.textContent = card.current;
         }
 
-        const prev = card.current;
-        card.current = nextChar;
-
-        card.topStaticGlyph.textContent = nextChar;
-        card.bottomStaticGlyph.textContent = prev;
-        card.topFlipGlyph.textContent = prev;
-        card.bottomFlipGlyph.textContent = nextChar;
+        card.current = nextDigit;
+        card.swingDigit.textContent = nextDigit;
 
         card.el.classList.remove('is-flipping');
-        void card.el.offsetWidth; // Force reflow to restart keyframes reliably
+        void card.el.offsetWidth; // Force reflow so keyframes restart reliably
         card.el.classList.add('is-flipping');
 
         const commit = () => {
           clearFlip(card);
-          card.topStaticGlyph.textContent = card.current;
-          card.bottomStaticGlyph.textContent = card.current;
-          card.topFlipGlyph.textContent = card.current;
-          card.bottomFlipGlyph.textContent = card.current;
+          card.baseDigit.textContent = card.current;
         };
 
-        card.onEnd = commit;
-        card.bottomFlip.addEventListener('animationend', commit, { once: true });
-        card.timerId = setTimeout(commit, FLIP_FALLBACK_MS);
+        const onEnd = (event) => {
+          if (event.animationName === 'wholeCardDrop') {
+            commit();
+          }
+        };
+
+        card.onEnd = onEnd;
+        card.swing.addEventListener('animationend', onEnd);
+        card.timer = setTimeout(commit, FLIP_SAFETY_MS);
       }
 
       function detectLocalTimeZone() {
