@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#E6F4EA">
+  <title>Clock</title>
+  <style>
+    :root {
+      --bg-top: #EEF7F0;
+      --bg-bottom: #DCEFE1;
+      --digit-color: #153B2B;
+      --secondary-color: #3A6B54;
+      --muted-color: #55856D;
+      --surface-bg: rgba(255, 255, 255, 0.55);
+      --surface-hover: rgba(255, 255, 255, 0.78);
+      --border-color: rgba(21, 59, 43, 0.16);
+      --border-focus: rgba(21, 59, 43, 0.42);
+      --status-ok: #28965A;
+      --status-warn: #D48A29;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--digit-color);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+    }
+
+    /* Main Clock Container */
+    .clock-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+      cursor: pointer;
+    }
+
+    .main-clock {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--digit-color);
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+    }
+
+    .digit {
+      display: inline-block;
+      text-align: center;
+    }
+
+    .colon {
+      display: inline-block;
+      color: var(--muted-color);
+      opacity: 0.72;
+      margin: 0 0.06em;
+      transform: translateY(-0.07em);
+      font-weight: 500;
+    }
+
+    /* Landscape / Desktop Layout */
+    @media (orientation: landscape) {
+      .main-clock {
+        flex-direction: row;
+        font-size: clamp(3.5rem, min(18vw, 38vh), 22rem);
+      }
+      .colon {
+        font-size: 0.85em;
+      }
+    }
+
+    /* Portrait / Vertical Layout */
+    @media (orientation: portrait) {
+      .main-clock {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(4px, 1.5vh, 18px);
+      }
+      .colon {
+        display: none;
+      }
+      .hh, .mm {
+        font-size: clamp(4.5rem, min(38vw, 24vh), 16rem);
+        line-height: 0.88;
+      }
+      .ss {
+        font-size: clamp(1.8rem, min(15vw, 9.5vh), 6.4rem);
+        line-height: 1;
+        color: var(--secondary-color);
+        font-weight: 600;
+        margin-top: clamp(2px, 1vh, 12px);
+        letter-spacing: 0.02em;
+      }
+    }
+
+    /* Bottom Control Bar */
+    .control-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      flex-shrink: 0;
+      padding-top: 8px;
+    }
+
+    .control-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .control-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .control-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
+      min-width: 0;
+      color: var(--secondary-color);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(0.82rem, 1.4vw, 0.95rem);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Status Indicator Dot */
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--status-warn);
+      flex-shrink: 0;
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 0 0 2px rgba(212, 138, 41, 0.18);
+    }
+
+    .status-dot.synced {
+      background-color: var(--status-ok);
+      box-shadow: 0 0 0 2px rgba(40, 150, 90, 0.2);
+    }
+
+    /* Frosted Select Dropdowns */
+    select.frosted-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: var(--surface-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--digit-color);
+      font-family: var(--font-sans);
+      font-size: clamp(0.75rem, 1.3vw, 0.86rem);
+      font-weight: 500;
+      padding: 7px 28px 7px 11px;
+      cursor: pointer;
+      outline: none;
+      max-width: 100%;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%233A6B54' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      background-size: 12px 12px;
+    }
+
+    select.frosted-select:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--border-focus);
+    }
+
+    select.frosted-select:focus-visible {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(21, 59, 43, 0.1);
+    }
+
+    .ntp-select {
+      max-width: 240px;
+    }
+
+    .tz-select {
+      max-width: 310px;
+    }
+
+    /* Local Computer Clock Badge */
+    .local-clock-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--muted-color);
+      flex-shrink: 0;
+    }
+
+    /* Narrow Mobile Portrait Layout */
+    @media (max-width: 680px) and (orientation: portrait) {
+      .control-bar {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+          "center center"
+          "left right";
+        row-gap: 10px;
+        column-gap: 10px;
+      }
+
+      .control-center {
+        grid-area: center;
+        width: 100%;
+      }
+
+      .control-left {
+        grid-area: left;
+      }
+
+      .control-right {
+        grid-area: right;
+      }
+
+      .tz-select {
+        width: 100%;
+        max-width: 92vw;
+      }
+
+      .ntp-select {
+        max-width: 56vw;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="clock-stage" id="clockStage">
+    <div class="main-clock" id="mainClock" aria-live="off">
+      <span class="digit hh" id="mainHH">--</span>
+      <span class="colon">:</span>
+      <span class="digit mm" id="mainMM">--</span>
+      <span class="colon">:</span>
+      <span class="digit ss" id="mainSS">--</span>
+    </div>
+  </main>
+
+  <footer class="control-bar">
+    <div class="control-left">
+      <span class="status-dot" id="statusDot" title="Syncing..."></span>
+      <select class="frosted-select ntp-select" id="ntpSelect" aria-label="NTP Server"></select>
+    </div>
+
+    <div class="control-center">
+      <select class="frosted-select tz-select" id="tzSelect" aria-label="Timezone"></select>
+    </div>
+
+    <div class="control-right" id="localClockWrap">
+      <svg class="local-clock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+        <line x1="2" y1="20" x2="22" y2="20"></line>
+      </svg>
+      <span id="localTime">--:--:--</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // Optional backend proxy for true UDP-123 per-server NTP queries (e.g. '/api/ntp?server=')
+      const CUSTOM_NTP_PROXY = '';
+
+      const STORAGE_KEY_NTP = 'ntp_clock_server';
+      const RESYNC_INTERVAL_MS = 5 * 60 * 1000;
+      const FETCH_TIMEOUT_MS = 4500;
+
+      const NTP_SERVERS = [
+        { host: 'time.stdtime.gov.tw', label: 'time.stdtime.gov.tw (TW)' },
+        { host: 'tick.stdtime.gov.tw', label: 'tick.stdtime.gov.tw (TW)' },
+        { host: 'tock.stdtime.gov.tw', label: 'tock.stdtime.gov.tw (TW)' },
+        { host: 'time.google.com', label: 'time.google.com' },
+        { host: 'time.cloudflare.com', label: 'time.cloudflare.com' },
+        { host: 'pool.ntp.org', label: 'pool.ntp.org' },
+        { host: 'asia.pool.ntp.org', label: 'asia.pool.ntp.org' },
+        { host: 'tw.pool.ntp.org', label: 'tw.pool.ntp.org' },
+        { host: 'jp.pool.ntp.org', label: 'jp.pool.ntp.org' },
+        { host: 'sg.pool.ntp.org', label: 'sg.pool.ntp.org' },
+        { host: 'north-america.pool.ntp.org', label: 'north-america.pool.ntp.org' },
+        { host: 'europe.pool.ntp.org', label: 'europe.pool.ntp.org' },
+        { host: 'time.nist.gov', label: 'time.nist.gov (US)' },
+        { host: 'time.windows.com', label: 'time.windows.com' },
+        { host: 'time.apple.com', label: 'time.apple.com' },
+        { host: 'ntp.nict.jp', label: 'ntp.nict.jp (JP)' },
+        { host: 'stdtime.gov.hk', label: 'stdtime.gov.hk (HK)' },
+        { host: 'time.kriss.re.kr', label: 'time.kriss.re.kr (KR)' },
+        { host: 'ntp.ntsc.ac.cn', label: 'ntp.ntsc.ac.cn (CN)' },
+        { host: 'au.pool.ntp.org', label: 'au.pool.ntp.org (AU)' },
+        { host: 'ptbtime1.ptb.de', label: 'ptbtime1.ptb.de (DE)' },
+        { host: 'uk.pool.ntp.org', label: 'uk.pool.ntp.org (UK)' },
+        { host: 'ntp.ubuntu.com', label: 'ntp.ubuntu.com' }
+      ];
+
+      const FALLBACK_TIMEZONES = [
+        'UTC', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles',
+        'America/Denver', 'America/Chicago', 'America/New_York', 'America/Sao_Paulo',
+        'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Moscow',
+        'Africa/Cairo', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Bangkok',
+        'Asia/Singapore', 'Asia/Hong_Kong', 'Asia/Shanghai', 'Asia/Taipei',
+        'Asia/Seoul', 'Asia/Tokyo', 'Australia/Sydney', 'Pacific/Auckland'
+      ];
+
+      // DOM elements
+      const clockStage = document.getElementById('clockStage');
+      const mainHH = document.getElementById('mainHH');
+      const mainMM = document.getElementById('mainMM');
+      const mainSS = document.getElementById('mainSS');
+      const localTimeEl = document.getElementById('localTime');
+      const statusDot = document.getElementById('statusDot');
+      const ntpSelect = document.getElementById('ntpSelect');
+      const tzSelect = document.getElementById('tzSelect');
+
+      // Time synchronization state (monotonic anchor)
+      let anchorEpochMs = Date.now();
+      let anchorPerfMs = performance.now();
+      let isSynced = false;
+      let syncTimerId = null;
+      let mainTickTimerId = null;
+      let localTickTimerId = null;
+      let currentTimeZone = detectLocalTimeZone();
+      let mainFormatter = createTimeFormatter(currentTimeZone);
+
+      function detectLocalTimeZone() {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        } catch {
+          return 'UTC';
+        }
+      }
+
+      function createTimeFormatter(timeZone) {
+        return new Intl.DateTimeFormat('en-GB', {
+          timeZone,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hourCycle: 'h23'
+        });
+      }
+
+      function getSyncedEpochMs() {
+        return anchorEpochMs + (performance.now() - anchorPerfMs);
+      }
+
+      function formatParts(formatter, date) {
+        const parts = formatter.formatToParts(date);
+        let hh = '00', mm = '00', ss = '00';
+        for (const p of parts) {
+          if (p.type === 'hour') hh = p.value;
+          else if (p.type === 'minute') mm = p.value;
+          else if (p.type === 'second') ss = p.value;
+        }
+        return { hh, mm, ss };
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function getTimeZoneOffsetMinutes(timeZone, refDate) {
+        try {
+          const dtf = new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            timeZoneName: 'longOffset'
+          });
+          const tzName = dtf.formatToParts(refDate).find(p => p.type === 'timeZoneName')?.value || 'GMT';
+          if (tzName === 'GMT' || tzName === 'UTC') return 0;
+          const match = tzName.match(/GMT([+-])(\d{1,2}):(\d{2})/);
+          if (!match) return 0;
+          const sign = match[1] === '-' ? -1 : 1;
+          return sign * (parseInt(match[2], 10) * 60 + parseInt(match[3], 10));
+        } catch {
+          return 0;
+        }
+      }
+
+      function formatOffsetLabel(offsetMinutes) {
+        const sign = offsetMinutes < 0 ? '-' : '+';
+        const abs = Math.abs(offsetMinutes);
+        const hh = pad2(Math.floor(abs / 60));
+        const mm = pad2(abs % 60);
+        return `UTC${sign}${hh}:${mm}`;
+      }
+
+      function populateNtpDropdown() {
+        const browserLang = (navigator.language || '').toLowerCase();
+        const defaultHost = browserLang.startsWith('zh-tw') ? 'time.stdtime.gov.tw' : 'pool.ntp.org';
+        let savedHost = null;
+        try {
+          savedHost = localStorage.getItem(STORAGE_KEY_NTP);
+        } catch {}
+
+        const validSaved = NTP_SERVERS.some(s => s.host === savedHost) ? savedHost : defaultHost;
+
+        const frag = document.createDocumentFragment();
+        for (const s of NTP_SERVERS) {
+          const opt = document.createElement('option');
+          opt.value = s.host;
+          opt.textContent = s.label;
+          if (s.host === validSaved) opt.selected = true;
+          frag.appendChild(opt);
+        }
+        ntpSelect.appendChild(frag);
+      }
+
+      function populateTimezoneDropdown() {
+        let zones = FALLBACK_TIMEZONES.slice();
+        try {
+          if (typeof Intl.supportedValuesOf === 'function') {
+            zones = Intl.supportedValuesOf('timeZone');
+          }
+        } catch {}
+
+        if (!zones.includes(currentTimeZone)) {
+          zones.push(currentTimeZone);
+        }
+
+        const now = new Date();
+        const mapped = zones.map(tz => {
+          const offsetMin = getTimeZoneOffsetMinutes(tz, now);
+          return {
+            tz,
+            offsetMin,
+            label: `${formatOffsetLabel(offsetMin)} ${tz}`
+          };
+        });
+
+        mapped.sort((a, b) => a.offsetMin - b.offsetMin || a.tz.localeCompare(b.tz));
+
+        const frag = document.createDocumentFragment();
+        for (const item of mapped) {
+          const opt = document.createElement('option');
+          opt.value = item.tz;
+          opt.textContent = item.label;
+          if (item.tz === currentTimeZone) opt.selected = true;
+          frag.appendChild(opt);
+        }
+        tzSelect.appendChild(frag);
+      }
+
+      function setStatus(synced, tooltipText) {
+        isSynced = synced;
+        statusDot.classList.toggle('synced', synced);
+        statusDot.title = tooltipText;
+      }
+
+      async function fetchWithTimeout(url, options = {}) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal, cache: 'no-store' });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function measureEndpoint(fn) {
+        const sendPerf = performance.now();
+        const sendWall = Date.now();
+        const serverEpochMs = await fn();
+        const recvPerf = performance.now();
+        if (!Number.isFinite(serverEpochMs)) throw new Error('Invalid epoch');
+        const rtt = Math.max(0, recvPerf - sendPerf);
+        const estimatedNow = serverEpochMs + rtt / 2;
+        return { epochMs: estimatedNow, perfMs: recvPerf, sendWall, rtt };
+      }
+
+      async function syncTime() {
+        const selectedServer = ntpSelect.value;
+        setStatus(false, `Syncing (${selectedServer})...`);
+
+        const strategies = [];
+
+        // 0. Optional custom NTP proxy if configured
+        if (CUSTOM_NTP_PROXY) {
+          strategies.push(() =>
+            measureEndpoint(async () => {
+              const res = await fetchWithTimeout(`${CUSTOM_NTP_PROXY}${encodeURIComponent(selectedServer)}`);
+              if (!res.ok) throw new Error('Proxy failed');
+              const data = await res.json();
+              if (typeof data.epochMs === 'number') return data.epochMs;
+              if (typeof data.unixtime === 'number') return data.unixtime * 1000;
+              if (data.dateTime) return Date.parse(data.dateTime);
+              throw new Error('Bad proxy payload');
+            })
+          );
+        }
+
+        // 1. timeapi.io (CORS-friendly, UTC)
+        strategies.push(() =>
+          measureEndpoint(async () => {
+            const res = await fetchWithTimeout('https://timeapi.io/api/time/current/zone?timeZone=UTC');
+            if (!res.ok) throw new Error('timeapi failed');
+            const data = await res.json();
+            let iso = data.dateTime;
+            if (!iso) throw new Error('Missing dateTime');
+            if (!/[zZ]|[+-]\d{2}:\d{2}$/.test(iso)) iso += 'Z';
+            return Date.parse(iso);
+          })
+        );
+
+        // 2. worldtimeapi.org (CORS-friendly, UTC)
+        strategies.push(() =>
+          measureEndpoint(async () => {
+            const res = await fetchWithTimeout('https://worldtimeapi.org/api/timezone/Etc/UTC');
+            if (!res.ok) throw new Error('worldtimeapi failed');
+            const data = await res.json();
+            if (typeof data.unixtime === 'number') return data.unixtime * 1000;
+            if (data.datetime) return Date.parse(data.datetime);
+            throw new Error('Missing timestamp');
+          })
+        );
+
+        // 3. Same-origin HEAD request fallback (reads HTTP Date header)
+        if (window.location.protocol.startsWith('http')) {
+          strategies.push(() =>
+            measureEndpoint(async () => {
+              const res = await fetchWithTimeout(window.location.href, { method: 'HEAD' });
+              const dateHeader = res.headers.get('date');
+              if (!dateHeader) throw new Error('No Date header');
+              return Date.parse(dateHeader);
+            })
+          );
+        }
+
+        for (const strategy of strategies) {
+          try {
+            const result = await strategy();
+            anchorEpochMs = result.epochMs;
+            anchorPerfMs = result.perfMs;
+            const offsetMs = Math.round(result.epochMs - (result.sendWall + result.rtt / 2));
+            setStatus(true, `Synced · ${selectedServer} (${offsetMs >= 0 ? '+' : ''}${offsetMs}ms)`);
+            renderMainClock();
+            return;
+          } catch {
+            // Silently try next endpoint
+          }
+        }
+
+        // Silent fallback to local system time
+        anchorEpochMs = Date.now();
+        anchorPerfMs = performance.now();
+        setStatus(false, `Local fallback (${selectedServer})`);
+        renderMainClock();
+      }
+
+      function renderMainClock() {
+        const nowMs = getSyncedEpochMs();
+        const { hh, mm, ss } = formatParts(mainFormatter, new Date(nowMs));
+        mainHH.textContent = hh;
+        mainMM.textContent = mm;
+        mainSS.textContent = ss;
+        return nowMs;
+      }
+
+      function scheduleMainTick() {
+        if (mainTickTimerId) clearTimeout(mainTickTimerId);
+        const nowMs = renderMainClock();
+        const delay = 1000 - (nowMs % 1000) + 5;
+        mainTickTimerId = setTimeout(scheduleMainTick, delay);
+      }
+
+      function renderLocalClock() {
+        const now = new Date();
+        localTimeEl.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+        return now.getTime();
+      }
+
+      function scheduleLocalTick() {
+        if (localTickTimerId) clearTimeout(localTickTimerId);
+        const nowMs = renderLocalClock();
+        const delay = 1000 - (nowMs % 1000) + 5;
+        localTickTimerId = setTimeout(scheduleLocalTick, delay);
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.();
+          } else {
+            document.exitFullscreen?.();
+          }
+        } catch {}
+      }
+
+      // Event Listeners
+      ntpSelect.addEventListener('change', () => {
+        try {
+          localStorage.setItem(STORAGE_KEY_NTP, ntpSelect.value);
+        } catch {}
+        syncTime();
+      });
+
+      tzSelect.addEventListener('change', () => {
+        currentTimeZone = tzSelect.value;
+        mainFormatter = createTimeFormatter(currentTimeZone);
+        renderMainClock();
+      });
+
+      clockStage.addEventListener('dblclick', toggleFullscreen);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncTime();
+          scheduleMainTick();
+          scheduleLocalTick();
+        }
+      });
+
+      // Initialize
+      populateNtpDropdown();
+      populateTimezoneDropdown();
+      scheduleMainTick();
+      scheduleLocalTick();
+      syncTime();
+      syncTimerId = setInterval(syncTime, RESYNC_INTERVAL_MS);
+    })();
+  </script>
+</body>
+</html>
