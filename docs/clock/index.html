@@ -19,6 +19,30 @@
       --status-ok: #28965A;
       --status-warn: #D48A29;
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+      /* Split-flap card theme harmonizing with sage background */
+      --card-top-start: #1B4634;
+      --card-top-end: #163C2C;
+      --card-bot-start: #143728;
+      --card-bot-end: #102D20;
+      --card-text: #EEF7F0;
+      --card-slit: rgba(7, 22, 15, 0.85);
+      --card-bevel-top: rgba(255, 255, 255, 0.08);
+      --card-bevel-bot: rgba(0, 0, 0, 0.35);
+
+      /* Softer tint for portrait seconds pair */
+      --card-ss-top-start: #2A5C46;
+      --card-ss-top-end: #234E3B;
+      --card-ss-bot-start: #1F4736;
+      --card-ss-bot-end: #193A2C;
+      --card-ss-text: #E2F2E6;
+
+      /* Responsive card sizing defaults (overridden by orientation media queries) */
+      --card-w: 112px;
+      --card-h: 156px;
+      --card-font: 116px;
+      --card-gap: 8px;
+      --group-gap: 16px;
     }
 
     *, *::before, *::after {
@@ -65,37 +89,276 @@
 
     .main-clock {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: center;
       font-variant-numeric: tabular-nums;
       font-weight: 700;
-      color: var(--digit-color);
-      line-height: 0.92;
-      letter-spacing: -0.03em;
     }
 
-    .digit {
-      display: inline-block;
-      text-align: center;
+    /* Pair group (HH / MM / SS) */
+    .flip-group {
+      display: flex;
+      align-items: center;
+      gap: var(--card-gap);
     }
 
+    /* Subtle two-dot colon between pairs */
     .colon {
-      display: inline-block;
-      color: var(--muted-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(var(--card-h) * 0.2);
+      padding: 0 calc(var(--group-gap) * 0.45);
       opacity: 0.72;
-      margin: 0 0.06em;
-      transform: translateY(-0.07em);
-      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .colon::before,
+    .colon::after {
+      content: "";
+      display: block;
+      width: clamp(5px, calc(var(--card-w) * 0.105), 14px);
+      height: clamp(5px, calc(var(--card-w) * 0.105), 14px);
+      border-radius: 50%;
+      background-color: var(--muted-color);
+      box-shadow: 0 1px 2px rgba(21, 59, 43, 0.18);
+    }
+
+    /* Individual Mechanical Split-Flap Card */
+    .flip-card {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      font-size: var(--card-font);
+      border-radius: 0.12em;
+      perspective: calc(var(--card-h) * 3.8);
+      transform-style: preserve-3d;
+      /* Realistic multi-layered drop shadow + subtle stacked card bottom edge */
+      box-shadow:
+        0 2px 0 #0C2319,
+        0 4px 0 #0F2B1F,
+        0 6px 0 rgba(12, 35, 25, 0.55),
+        0 14px 28px -8px rgba(10, 32, 22, 0.42),
+        0 6px 12px -4px rgba(10, 32, 22, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .flip-card::before,
+    .flip-card::after {
+      /* Tiny mechanical side hinge pins aligned with center split line */
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: clamp(3px, 0.045em, 6px);
+      height: clamp(8px, 0.11em, 16px);
+      transform: translateY(-50%);
+      background: linear-gradient(180deg, #091B13 0%, #264A39 50%, #091B13 100%);
+      border-radius: 2px;
+      z-index: 6;
+      box-shadow: 0 0 1px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    .flip-card::before {
+      left: -1px;
+    }
+
+    .flip-card::after {
+      right: -1px;
+    }
+
+    /* Horizontal center hinge slit & subtle edge highlight */
+    .flip-hinge {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: clamp(1.5px, 0.024em, 3.5px);
+      transform: translateY(-50%);
+      background-color: var(--card-slit);
+      box-shadow: 0 1px 0 var(--card-bevel-top);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Common half-card styles */
+    .flip-half {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      color: var(--card-text);
+    }
+
+    .flip-half span {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 200%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Top halves (static base & animated falling flap) */
+    .flip-half.top,
+    .flip-half.flap-top {
+      top: 0;
+      border-radius: 0.12em 0.12em 0 0;
+      background: linear-gradient(180deg, var(--card-top-start) 0%, var(--card-top-end) 100%);
+      box-shadow:
+        inset 0 1px 0 var(--card-bevel-top),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .flip-half.top span,
+    .flip-half.flap-top span {
+      top: 0;
+    }
+
+    /* Bottom halves (static base & animated unfolding flap) */
+    .flip-half.bottom,
+    .flip-half.flap-bottom {
+      bottom: 0;
+      border-radius: 0 0 0.12em 0.12em;
+      background: linear-gradient(180deg, var(--card-bot-start) 0%, var(--card-bot-end) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        inset 0 -1px 0 var(--card-bevel-bot);
+    }
+
+    .flip-half.bottom span,
+    .flip-half.flap-bottom span {
+      bottom: 0;
+    }
+
+    /* Layer stacking order */
+    .flip-half.top {
+      z-index: 1;
+    }
+
+    .flip-half.bottom {
+      z-index: 1;
+    }
+
+    .flip-half.flap-top {
+      z-index: 3;
+      transform-origin: center bottom;
+      transform: rotateX(0deg);
+      visibility: hidden;
+      will-change: transform, filter;
+    }
+
+    .flip-half.flap-bottom {
+      z-index: 4;
+      transform-origin: center top;
+      transform: rotateX(90deg);
+      visibility: hidden;
+      will-change: transform, filter;
+    }
+
+    /* Darkening / glare overlays inside animated flaps */
+    .flip-half.flap-top::after,
+    .flip-half.flap-bottom::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .flip-half.flap-top::after {
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.55) 100%);
+    }
+
+    .flip-half.flap-bottom::after {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.25) 100%);
+    }
+
+    /* Active 3D Flip Animation */
+    .flip-card.is-flipping .flip-half.flap-top {
+      visibility: visible;
+      animation: flap-top-fall 0.26s cubic-bezier(0.37, 0.01, 0.94, 0.35) forwards;
+    }
+
+    .flip-card.is-flipping .flip-half.flap-top::after {
+      animation: flap-shadow-in 0.26s cubic-bezier(0.37, 0.01, 0.94, 0.35) forwards;
+    }
+
+    .flip-card.is-flipping .flip-half.flap-bottom {
+      visibility: visible;
+      animation: flap-bottom-unfold 0.28s cubic-bezier(0.15, 0.45, 0.28, 1) 0.26s forwards;
+    }
+
+    .flip-card.is-flipping .flip-half.flap-bottom::after {
+      animation: flap-glare-out 0.28s cubic-bezier(0.15, 0.45, 0.28, 1) 0.26s forwards;
+    }
+
+    @keyframes flap-top-fall {
+      0% {
+        transform: rotateX(0deg);
+      }
+      100% {
+        transform: rotateX(-90deg);
+      }
+    }
+
+    @keyframes flap-shadow-in {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes flap-bottom-unfold {
+      0% {
+        transform: rotateX(90deg);
+      }
+      100% {
+        transform: rotateX(0deg);
+      }
+    }
+
+    @keyframes flap-glare-out {
+      0% {
+        opacity: 0.85;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+
+    /* Respect reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      .flip-card.is-flipping .flip-half.flap-top,
+      .flip-card.is-flipping .flip-half.flap-bottom,
+      .flip-card.is-flipping .flip-half.flap-top::after,
+      .flip-card.is-flipping .flip-half.flap-bottom::after {
+        animation: none !important;
+        visibility: hidden !important;
+      }
     }
 
     /* Landscape / Desktop Layout */
     @media (orientation: landscape) {
       .main-clock {
         flex-direction: row;
-        font-size: clamp(3.5rem, min(18vw, 38vh), 22rem);
-      }
-      .colon {
-        font-size: 0.85em;
+        --card-w: clamp(44px, min(13.2vw, 29vh), 196px);
+        --card-h: calc(var(--card-w) * 1.4);
+        --card-font: calc(var(--card-h) * 0.75);
+        --card-gap: clamp(4px, calc(var(--card-w) * 0.08), 14px);
+        --group-gap: clamp(10px, calc(var(--card-w) * 0.22), 34px);
       }
     }
 
@@ -105,22 +368,42 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: clamp(4px, 1.5vh, 18px);
+        gap: clamp(14px, 2.6vh, 30px);
+        --card-w: clamp(72px, min(33vw, 18vh), 184px);
+        --card-h: calc(var(--card-w) * 1.36);
+        --card-font: calc(var(--card-h) * 0.76);
+        --card-gap: clamp(6px, calc(var(--card-w) * 0.085), 14px);
       }
+
       .colon {
         display: none;
       }
-      .hh, .mm {
-        font-size: clamp(4.5rem, min(38vw, 24vh), 16rem);
-        line-height: 0.88;
+
+      /* Seconds pair scaled ~0.52x underneath with softer forest-sage tint */
+      .flip-group.ss {
+        margin-top: clamp(2px, 0.8vh, 10px);
+        --card-w: clamp(42px, min(17.5vw, 9.6vh), 96px);
+        --card-h: calc(var(--card-w) * 1.34);
+        --card-font: calc(var(--card-h) * 0.74);
+        --card-gap: clamp(5px, calc(var(--card-w) * 0.1), 10px);
+
+        --card-top-start: var(--card-ss-top-start);
+        --card-top-end: var(--card-ss-top-end);
+        --card-bot-start: var(--card-ss-bot-start);
+        --card-bot-end: var(--card-ss-bot-end);
+        --card-text: var(--card-ss-text);
       }
-      .ss {
-        font-size: clamp(1.8rem, min(15vw, 9.5vh), 6.4rem);
-        line-height: 1;
-        color: var(--secondary-color);
-        font-weight: 600;
-        margin-top: clamp(2px, 1vh, 12px);
-        letter-spacing: 0.02em;
+    }
+
+    /* Subtle hover polish on pointer devices */
+    @media (hover: hover) {
+      .clock-stage:hover .flip-card {
+        box-shadow:
+          0 2px 0 #0C2319,
+          0 4px 0 #0F2B1F,
+          0 6px 0 rgba(12, 35, 25, 0.52),
+          0 16px 32px -8px rgba(10, 32, 22, 0.45),
+          0 7px 14px -4px rgba(10, 32, 22, 0.3);
       }
     }
 
@@ -270,11 +553,63 @@
 <body>
   <main class="clock-stage" id="clockStage">
     <div class="main-clock" id="mainClock" aria-live="off">
-      <span class="digit hh" id="mainHH">--</span>
-      <span class="colon">:</span>
-      <span class="digit mm" id="mainMM">--</span>
-      <span class="colon">:</span>
-      <span class="digit ss" id="mainSS">--</span>
+      <!-- Hours Pair -->
+      <div class="flip-group hh">
+        <div class="flip-card" id="dH1" data-digit="-">
+          <div class="flip-half top"><span>-</span></div>
+          <div class="flip-half bottom"><span>-</span></div>
+          <div class="flip-half flap-top"><span>-</span></div>
+          <div class="flip-half flap-bottom"><span>-</span></div>
+          <div class="flip-hinge"></div>
+        </div>
+        <div class="flip-card" id="dH2" data-digit="-">
+          <div class="flip-half top"><span>-</span></div>
+          <div class="flip-half bottom"><span>-</span></div>
+          <div class="flip-half flap-top"><span>-</span></div>
+          <div class="flip-half flap-bottom"><span>-</span></div>
+          <div class="flip-hinge"></div>
+        </div>
+      </div>
+
+      <span class="colon" aria-hidden="true"></span>
+
+      <!-- Minutes Pair -->
+      <div class="flip-group mm">
+        <div class="flip-card" id="dM1" data-digit="-">
+          <div class="flip-half top"><span>-</span></div>
+          <div class="flip-half bottom"><span>-</span></div>
+          <div class="flip-half flap-top"><span>-</span></div>
+          <div class="flip-half flap-bottom"><span>-</span></div>
+          <div class="flip-hinge"></div>
+        </div>
+        <div class="flip-card" id="dM2" data-digit="-">
+          <div class="flip-half top"><span>-</span></div>
+          <div class="flip-half bottom"><span>-</span></div>
+          <div class="flip-half flap-top"><span>-</span></div>
+          <div class="flip-half flap-bottom"><span>-</span></div>
+          <div class="flip-hinge"></div>
+        </div>
+      </div>
+
+      <span class="colon" aria-hidden="true"></span>
+
+      <!-- Seconds Pair -->
+      <div class="flip-group ss">
+        <div class="flip-card" id="dS1" data-digit="-">
+          <div class="flip-half top"><span>-</span></div>
+          <div class="flip-half bottom"><span>-</span></div>
+          <div class="flip-half flap-top"><span>-</span></div>
+          <div class="flip-half flap-bottom"><span>-</span></div>
+          <div class="flip-hinge"></div>
+        </div>
+        <div class="flip-card" id="dS2" data-digit="-">
+          <div class="flip-half top"><span>-</span></div>
+          <div class="flip-half bottom"><span>-</span></div>
+          <div class="flip-half flap-top"><span>-</span></div>
+          <div class="flip-half flap-bottom"><span>-</span></div>
+          <div class="flip-hinge"></div>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -305,6 +640,7 @@
       const STORAGE_KEY_NTP = 'ntp_clock_server';
       const RESYNC_INTERVAL_MS = 5 * 60 * 1000;
       const FETCH_TIMEOUT_MS = 4500;
+      const FLIP_CLEANUP_MS = 600; // Fallback timer slightly longer than 0.26s + 0.28s animation
 
       const NTP_SERVERS = [
         { host: 'time.stdtime.gov.tw', label: 'time.stdtime.gov.tw (TW)' },
@@ -343,13 +679,23 @@
 
       // DOM elements
       const clockStage = document.getElementById('clockStage');
-      const mainHH = document.getElementById('mainHH');
-      const mainMM = document.getElementById('mainMM');
-      const mainSS = document.getElementById('mainSS');
+      const cardEls = {
+        h1: document.getElementById('dH1'),
+        h2: document.getElementById('dH2'),
+        m1: document.getElementById('dM1'),
+        m2: document.getElementById('dM2'),
+        s1: document.getElementById('dS1'),
+        s2: document.getElementById('dS2')
+      };
       const localTimeEl = document.getElementById('localTime');
       const statusDot = document.getElementById('statusDot');
       const ntpSelect = document.getElementById('ntpSelect');
       const tzSelect = document.getElementById('tzSelect');
+
+      // Flip card animation bookkeeping
+      const cardState = new WeakMap();
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let hasRenderedOnce = false;
 
       // Time synchronization state (monotonic anchor)
       let anchorEpochMs = Date.now();
@@ -360,6 +706,108 @@
       let localTickTimerId = null;
       let currentTimeZone = detectLocalTimeZone();
       let mainFormatter = createTimeFormatter(currentTimeZone);
+
+      function getCardParts(card) {
+        let state = cardState.get(card);
+        if (!state) {
+          state = {
+            topSpan: card.querySelector('.flip-half.top span'),
+            bottomSpan: card.querySelector('.flip-half.bottom span'),
+            flapTop: card.querySelector('.flip-half.flap-top'),
+            flapTopSpan: card.querySelector('.flip-half.flap-top span'),
+            flapBottom: card.querySelector('.flip-half.flap-bottom'),
+            flapBottomSpan: card.querySelector('.flip-half.flap-bottom span'),
+            cleanupTimer: null,
+            onEnd: null,
+            targetDigit: card.dataset.digit || '-'
+          };
+          cardState.set(card, state);
+        }
+        return state;
+      }
+
+      /**
+       * Immediately stops any running flip animation and snaps all 4 layers to a digit.
+       */
+      function snapCardTo(card, digit) {
+        const s = getCardParts(card);
+        if (s.cleanupTimer) {
+          clearTimeout(s.cleanupTimer);
+          s.cleanupTimer = null;
+        }
+        if (s.onEnd) {
+          s.flapBottom.removeEventListener('animationend', s.onEnd);
+          s.onEnd = null;
+        }
+        card.classList.remove('is-flipping');
+        s.topSpan.textContent = digit;
+        s.bottomSpan.textContent = digit;
+        s.flapTopSpan.textContent = digit;
+        s.flapBottomSpan.textContent = digit;
+        s.targetDigit = digit;
+        card.dataset.digit = digit;
+      }
+
+      /**
+       * Smoothly flips a single mechanical card to `newDigit`.
+       * If `instant` is true or reduced motion is preferred, snaps immediately.
+       */
+      function flipCardTo(card, newDigit, instant = false) {
+        const s = getCardParts(card);
+        const currentDigit = card.dataset.digit;
+
+        if (instant || reducedMotionQuery.matches || currentDigit === '-') {
+          snapCardTo(card, newDigit);
+          return;
+        }
+
+        if (currentDigit === newDigit && !card.classList.contains('is-flipping')) {
+          return;
+        }
+
+        // If a previous flip is still in flight, finalize it cleanly first
+        if (card.classList.contains('is-flipping')) {
+          snapCardTo(card, s.targetDigit);
+        }
+
+        const oldDigit = card.dataset.digit;
+        if (oldDigit === newDigit) {
+          return;
+        }
+
+        s.targetDigit = newDigit;
+        card.dataset.digit = newDigit;
+
+        // Static top shows next digit; static bottom holds old digit until flapBottom covers it
+        s.topSpan.textContent = newDigit;
+        s.bottomSpan.textContent = oldDigit;
+        s.flapTopSpan.textContent = oldDigit;
+        s.flapBottomSpan.textContent = newDigit;
+
+        // Force reflow to restart CSS keyframe animations reliably
+        void card.offsetWidth;
+        card.classList.add('is-flipping');
+
+        const finalize = () => {
+          if (s.cleanupTimer) {
+            clearTimeout(s.cleanupTimer);
+            s.cleanupTimer = null;
+          }
+          if (s.onEnd) {
+            s.flapBottom.removeEventListener('animationend', s.onEnd);
+            s.onEnd = null;
+          }
+          card.classList.remove('is-flipping');
+          s.topSpan.textContent = s.targetDigit;
+          s.bottomSpan.textContent = s.targetDigit;
+          s.flapTopSpan.textContent = s.targetDigit;
+          s.flapBottomSpan.textContent = s.targetDigit;
+        };
+
+        s.onEnd = finalize;
+        s.flapBottom.addEventListener('animationend', finalize, { once: true });
+        s.cleanupTimer = setTimeout(finalize, FLIP_CLEANUP_MS);
+      }
 
       function detectLocalTimeZone() {
         try {
@@ -571,7 +1019,7 @@
             anchorPerfMs = result.perfMs;
             const offsetMs = Math.round(result.epochMs - (result.sendWall + result.rtt / 2));
             setStatus(true, `Synced · ${selectedServer} (${offsetMs >= 0 ? '+' : ''}${offsetMs}ms)`);
-            renderMainClock();
+            renderMainClock(false);
             return;
           } catch {
             // Silently try next endpoint
@@ -582,21 +1030,28 @@
         anchorEpochMs = Date.now();
         anchorPerfMs = performance.now();
         setStatus(false, `Local fallback (${selectedServer})`);
-        renderMainClock();
+        renderMainClock(false);
       }
 
-      function renderMainClock() {
+      function renderMainClock(instant = false) {
         const nowMs = getSyncedEpochMs();
         const { hh, mm, ss } = formatParts(mainFormatter, new Date(nowMs));
-        mainHH.textContent = hh;
-        mainMM.textContent = mm;
-        mainSS.textContent = ss;
+        const shouldSnap = instant || !hasRenderedOnce;
+
+        flipCardTo(cardEls.h1, hh[0], shouldSnap);
+        flipCardTo(cardEls.h2, hh[1], shouldSnap);
+        flipCardTo(cardEls.m1, mm[0], shouldSnap);
+        flipCardTo(cardEls.m2, mm[1], shouldSnap);
+        flipCardTo(cardEls.s1, ss[0], shouldSnap);
+        flipCardTo(cardEls.s2, ss[1], shouldSnap);
+
+        hasRenderedOnce = true;
         return nowMs;
       }
 
       function scheduleMainTick() {
         if (mainTickTimerId) clearTimeout(mainTickTimerId);
-        const nowMs = renderMainClock();
+        const nowMs = renderMainClock(false);
         const delay = 1000 - (nowMs % 1000) + 5;
         mainTickTimerId = setTimeout(scheduleMainTick, delay);
       }
@@ -635,13 +1090,14 @@
       tzSelect.addEventListener('change', () => {
         currentTimeZone = tzSelect.value;
         mainFormatter = createTimeFormatter(currentTimeZone);
-        renderMainClock();
+        renderMainClock(true);
       });
 
       clockStage.addEventListener('dblclick', toggleFullscreen);
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
+          renderMainClock(true);
           syncTime();
           scheduleMainTick();
           scheduleLocalTick();
