@@ -1,7 +1,7 @@
 {
-  "name": "9×9 無限關卡數獨",
-  "short_name": "無限數獨",
-  "description": "極簡護眼配色的 9×9 無限關卡數獨遊戲",
+  "name": "數獨",
+  "short_name": "數獨",
+  "description": "9×9 數獨遊戲",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
