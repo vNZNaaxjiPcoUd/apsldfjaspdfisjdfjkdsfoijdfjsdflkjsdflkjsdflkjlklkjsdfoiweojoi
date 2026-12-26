@@ -1,21 +1,18 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>9×9 無限關卡數獨</title>
   <style>
-    /* ==========================================================================
-       設計變數：極深黑背景 + 柔和淡綠色調（完全離線、零外部資源）
-       ========================================================================== */
     :root {
-      --bg-page: #070A08;
-      --bg-card: #0E1411;
-      --bg-box-a: #0B100D;
-      --bg-box-b: #0F1612;
-      --bg-btn: #111A15;
-      --bg-btn-hover: #17231C;
-      --bg-btn-active: #1D2D24;
+      --bg-page: #0B0F0C;
+      --bg-card: #111814;
+      --bg-box-a: #141D18;
+      --bg-box-b: #101713;
+      --bg-btn: #18221D;
+      --bg-btn-hover: #212F28;
+      --bg-btn-active: #2B3D34;
 
       --line-thin: #202D26;
       --line-box: #58816A;
@@ -589,13 +586,12 @@
   </style>
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
-    <!-- 手機版精簡資訊列 -->
+  <div class="app-shell">
+    <!-- 手機版精簡頂部資訊列 -->
     <header class="mobile-header">
       <div class="brand-group">
-        <span class="app-title">9×9 數獨</span>
         <span class="level-text" id="m-level">第 1 關</span>
-        <span class="diff-badge" id="m-diff">入門</span>
+        <span class="diff-badge" id="m-diff">新手</span>
       </div>
       <div class="timer-pill">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -628,7 +624,7 @@
         <div class="desktop-header">
           <div class="desktop-row">
             <span class="app-title">9×9 無限關卡數獨</span>
-            <span class="diff-badge" id="d-diff">入門</span>
+            <span class="diff-badge" id="d-diff">新手</span>
           </div>
           <div class="desktop-row">
             <span class="level-text" id="d-level">第 1 關</span>
@@ -675,1043 +671,482 @@
     </main>
   </div>
 
-  <!-- 自訂確認對話框 -->
-  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true">
+  <!-- 自訂黑底淡綠對話框（過關 / 確認） -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <h3 class="modal-title" id="confirm-title">確認操作</h3>
-      <p class="modal-desc" id="confirm-desc"></p>
-      <div class="modal-actions">
-        <button class="btn-secondary" id="confirm-cancel" type="button">取消</button>
-        <button class="btn-danger" id="confirm-ok" type="button">確定</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 過關對話框 -->
-  <div class="modal-backdrop" id="win-modal" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <h3 class="modal-title" id="win-title">第 1 關 完成！</h3>
-      <div class="modal-stats">
+      <h2 class="modal-title" id="modal-title"></h2>
+      <p class="modal-desc" id="modal-desc"></p>
+      <div class="modal-stats" id="modal-stats" style="display: none;">
         <div class="stat-item">
-          <span class="stat-label">完成關卡</span>
-          <span class="stat-val" id="win-level">1</span>
+          <span class="stat-label">關卡</span>
+          <span class="stat-val" id="stat-level">1</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">難度</span>
-          <span class="stat-val" id="win-diff">入門</span>
+          <span class="stat-val" id="stat-diff">新手</span>
         </div>
         <div class="stat-item">
-          <span class="stat-label">用時</span>
-          <span class="stat-val" id="win-time">00:00</span>
+          <span class="stat-label">耗時</span>
+          <span class="stat-val" id="stat-time">00:00</span>
         </div>
       </div>
-      <div class="modal-actions">
-        <button class="btn-primary" id="btn-next-level" type="button">前往下一關</button>
-      </div>
+      <div class="modal-actions" id="modal-actions"></div>
     </div>
   </div>
 
   <script>
     (() => {
-      "use strict";
-
-      const STORAGE_KEY = "sudoku_infinite_clean_v1";
-      const LEGACY_KEYS = [
-        "sudoku_infinite_offline_v6_no_color_hint",
-        "sudoku_infinite_offline_v5",
-        "sudoku_infinite_offline_v4",
-        "sudoku_infinite_offline_v3",
-        "sudoku_infinite_offline_v2",
-        "sudoku_infinite_offline_v1"
-      ];
-      const AUTO_DESELECT_MS = 3000;
-
-      /* ======================================================================
-         確定性種子亂數 (Mulberry32)
-         ====================================================================== */
-      function createPRNG(seed) {
-        let a = seed >>> 0;
-        return function () {
-          a |= 0;
-          a = (a + 0x6d2b79f5) | 0;
-          let t = Math.imul(a ^ (a >>> 15), 1 | a);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
+      // ======================================================================
+      // 難度與關卡設定（第 1 關從最簡單的「新手」開始，只挖空 18 格）
+      // ======================================================================
+      function getHolesForLevel(level) {
+        if (level === 1) return 18; // 第 1 關：超簡單，保留 63 格提示
+        if (level === 2) return 22;
+        if (level === 3) return 26;
+        if (level === 4) return 30;
+        if (level === 5) return 34;
+        // 第 6 關起循序增加，最高挖空 54 格（保留 27 格提示）
+        return Math.min(34 + (level - 5) * 2, 54);
       }
 
-      function shuffle(arr, rand) {
-        for (let i = arr.length - 1; i > 0; i--) {
-          const j = Math.floor(rand() * (i + 1));
-          const tmp = arr[i];
-          arr[i] = arr[j];
-          arr[j] = tmp;
+      function getDiffLabel(level) {
+        if (level <= 2) return '新手';
+        if (level <= 5) return '入門';
+        if (level <= 10) return '簡單';
+        if (level <= 18) return '中等';
+        return '進階';
+      }
+
+      // ======================================================================
+      // 狀態管理
+      // ======================================================================
+      const STORAGE_KEY = 'sudoku_zen_level_v1';
+      let level = 1;
+      let solution = []; // 81 長度陣列（完整解答）
+      let puzzle = [];   // 81 長度陣列（初始題目，0 表示空白）
+      let board = [];    // 81 長度陣列（目前盤面）
+      let history = [];  // 復原堆疊 [{ index, prev }]
+      let selectedIdx = null;
+      let inspectDigit = null; // 檢視模式：高亮某數字的細圓圈
+      let elapsedSec = 0;
+      let timerId = null;
+      let statusTimer = null;
+      let countdownRaf = null;
+      let isWon = false;
+
+      // DOM 元件
+      const boardEl = document.getElementById('board');
+      const numpadEl = document.getElementById('numpad');
+      const statusBarEl = document.getElementById('status-bar');
+      const countdownFillEl = document.getElementById('countdown-fill');
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnResetL1 = document.getElementById('btn-reset-l1');
+      const mLevelEl = document.getElementById('m-level');
+      const mDiffEl = document.getElementById('m-diff');
+      const mTimerEl = document.getElementById('m-timer');
+      const dLevelEl = document.getElementById('d-level');
+      const dDiffEl = document.getElementById('d-diff');
+      const dTimerEl = document.getElementById('d-timer');
+
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      const modalTitle = document.getElementById('modal-title');
+      const modalDesc = document.getElementById('modal-desc');
+      const modalStats = document.getElementById('modal-stats');
+      const modalActions = document.getElementById('modal-actions');
+      const statLevel = document.getElementById('stat-level');
+      const statDiff = document.getElementById('stat-diff');
+      const statTime = document.getElementById('stat-time');
+
+      // ======================================================================
+      // 數獨產生器（回溯法產生完整解 + 隨機對稱/均勻挖空）
+      // ======================================================================
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
         }
-        return arr;
+        return a;
       }
 
-      /* ======================================================================
-         漸進式難度曲線：第 1 關挖空 36 格（45 提示），上限 58 格（23 提示）
-         ====================================================================== */
-      function getTargetHoles(level) {
-        if (level <= 1) return 36;
-        if (level === 2) return 40;
-        if (level === 3) return 44;
-        if (level === 4) return 48;
-        if (level === 5) return 52;
-        if (level <= 7) return 55;
-        return Math.min(58, 55 + Math.floor((level - 6) / 4));
-      }
-
-      function getDifficultyLabel(level) {
-        if (level <= 1) return "入門";
-        if (level <= 2) return "簡單";
-        if (level <= 3) return "普通";
-        if (level <= 4) return "進階";
-        if (level <= 6) return "困難";
-        if (level <= 9) return "專家";
-        if (level <= 14) return "大師";
-        return "極限";
-      }
-
-      /* ======================================================================
-         產生合法完整 9×9 終盤（對角三宮先填 + 回溯）
-         ====================================================================== */
-      function generateFullBoard(rand) {
-        const board = new Array(81).fill(0);
-        const rowMask = new Int32Array(9);
-        const colMask = new Int32Array(9);
-        const boxMask = new Int32Array(9);
-
-        for (const boxIdx of [0, 4, 8]) {
-          const br = Math.floor(boxIdx / 3) * 3;
-          const bc = (boxIdx % 3) * 3;
-          const digits = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rand);
-          let k = 0;
-          for (let dr = 0; dr < 3; dr++) {
-            for (let dc = 0; dc < 3; dc++) {
-              const r = br + dr;
-              const c = bc + dc;
-              const d = digits[k++];
-              const bit = 1 << d;
-              board[r * 9 + c] = d;
-              rowMask[r] |= bit;
-              colMask[c] |= bit;
-              boxMask[boxIdx] |= bit;
-            }
-          }
-        }
-
-        function solve(pos) {
-          while (pos < 81 && board[pos] !== 0) pos++;
-          if (pos === 81) return true;
-          const r = Math.floor(pos / 9);
-          const c = pos % 9;
-          const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-          const digits = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rand);
-
-          for (let i = 0; i < 9; i++) {
-            const d = digits[i];
-            const bit = 1 << d;
-            if ((rowMask[r] & bit) || (colMask[c] & bit) || (boxMask[b] & bit)) continue;
-            board[pos] = d;
-            rowMask[r] |= bit;
-            colMask[c] |= bit;
-            boxMask[b] |= bit;
-            if (solve(pos + 1)) return true;
-            board[pos] = 0;
-            rowMask[r] ^= bit;
-            colMask[c] ^= bit;
-            boxMask[b] ^= bit;
-          }
-          return false;
-        }
-
-        solve(0);
-        return board;
-      }
-
-      /* ======================================================================
-         Bitmask + MRV 極速唯一解驗證器
-         ====================================================================== */
-      function countSolutions(flatGrid, limit = 2, maxNodes = 24000) {
-        const g = flatGrid.slice();
-        const rowMask = new Int32Array(9);
-        const colMask = new Int32Array(9);
-        const boxMask = new Int32Array(9);
-        const empties = [];
-
-        for (let i = 0; i < 81; i++) {
-          const v = g[i];
-          if (v !== 0) {
-            const r = Math.floor(i / 9);
-            const c = i % 9;
-            const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-            const bit = 1 << v;
-            rowMask[r] |= bit;
-            colMask[c] |= bit;
-            boxMask[b] |= bit;
-          } else {
-            empties.push(i);
-          }
-        }
-
-        let solutions = 0;
-        let nodes = 0;
-        let aborted = false;
-
-        function popCount(x) {
-          let cnt = 0;
-          while (x) {
-            x &= x - 1;
-            cnt++;
-          }
-          return cnt;
-        }
-
-        function backtrack(done) {
-          if (solutions >= limit || aborted) return;
-          if (++nodes > maxNodes) {
-            aborted = true;
-            return;
-          }
-          if (done === empties.length) {
-            solutions++;
-            return;
-          }
-
-          let bestIdx = -1;
-          let bestMask = 0;
-          let bestCount = 10;
-
-          for (let k = done; k < empties.length; k++) {
-            const pos = empties[k];
-            const r = Math.floor(pos / 9);
-            const c = pos % 9;
-            const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-            const avail = (~(rowMask[r] | colMask[c] | boxMask[b])) & 0x3fe;
-            const cnt = popCount(avail);
-            if (cnt === 0) return;
-            if (cnt < bestCount) {
-              bestCount = cnt;
-              bestIdx = k;
-              bestMask = avail;
-              if (cnt === 1) break;
-            }
-          }
-
-          const tmp = empties[done];
-          empties[done] = empties[bestIdx];
-          empties[bestIdx] = tmp;
-
-          const pos = empties[done];
-          const r = Math.floor(pos / 9);
-          const c = pos % 9;
-          const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-
-          let mask = bestMask;
-          while (mask && solutions < limit && !aborted) {
-            const bit = mask & -mask;
-            mask ^= bit;
-            const num = Math.log2(bit) | 0;
-            g[pos] = num;
-            rowMask[r] |= bit;
-            colMask[c] |= bit;
-            boxMask[b] |= bit;
-            backtrack(done + 1);
-            g[pos] = 0;
-            rowMask[r] ^= bit;
-            colMask[c] ^= bit;
-            boxMask[b] ^= bit;
-          }
-
-          empties[bestIdx] = empties[done];
-          empties[done] = tmp;
-        }
-
-        backtrack(0);
-        return aborted ? 2 : solutions;
-      }
-
-      /* ======================================================================
-         產生確定性關卡（180° 對稱成對挖洞 + 進階關卡打散保留數字）
-         ====================================================================== */
-      function generateLevel(level) {
-        const rand = createPRNG((level * 2654435761) ^ 0x9e3779b9);
-        const solution = generateFullBoard(rand);
-        const puzzle = solution.slice();
-        const targetHoles = getTargetHoles(level);
-        const t0 = performance.now();
-        const budgetMs = 150;
-        let holes = 0;
-
-        // 階段一：180° 旋轉對稱挖洞
-        const half = [];
-        for (let i = 0; i < 41; i++) half.push(i);
-        shuffle(half, rand);
-
-        for (const i of half) {
-          if (holes >= targetHoles || performance.now() - t0 > budgetMs) break;
-          const j = 80 - i;
-          if (puzzle[i] === 0) continue;
-
-          if (i === j) {
-            const d = puzzle[i];
-            puzzle[i] = 0;
-            if (countSolutions(puzzle, 2) === 1) holes++;
-            else puzzle[i] = d;
-          } else if (holes + 2 <= targetHoles) {
-            const di = puzzle[i];
-            const dj = puzzle[j];
-            puzzle[i] = 0;
-            puzzle[j] = 0;
-            if (countSolutions(puzzle, 2) === 1) holes += 2;
-            else {
-              puzzle[i] = di;
-              puzzle[j] = dj;
-            }
-          }
-        }
-
-        // 階段二：補挖洞（進階關卡優先挖掉出現頻率較高之數字，避免輕易一次掃完）
-        if (holes < targetHoles && performance.now() - t0 <= budgetMs) {
-          const rest = [];
-          for (let i = 0; i < 81; i++) {
-            if (puzzle[i] !== 0) rest.push(i);
-          }
-
-          if (level >= 4) {
-            const digitCnt = new Int32Array(10);
-            for (let i = 0; i < 81; i++) {
-              if (puzzle[i] !== 0) digitCnt[puzzle[i]]++;
-            }
-            const scored = rest.map((idx) => ({
-              idx,
-              score: digitCnt[puzzle[idx]] + rand() * 0.9
-            }));
-            scored.sort((a, b) => b.score - a.score);
-            for (let k = 0; k < scored.length; k++) rest[k] = scored[k].idx;
-          } else {
-            shuffle(rest, rand);
-          }
-
-          for (const i of rest) {
-            if (holes >= targetHoles || performance.now() - t0 > budgetMs) break;
-            const d = puzzle[i];
-            puzzle[i] = 0;
-            if (countSolutions(puzzle, 2) === 1) holes++;
-            else puzzle[i] = d;
-          }
-        }
-
-        return { puzzle, solution };
-      }
-
-      /* ======================================================================
-         狀態與 localStorage 自動記憶（支援無痛遷移舊版存檔）
-         ====================================================================== */
-      function createFreshState(level) {
-        const gen = generateLevel(level);
-        return {
-          level,
-          givens: gen.puzzle,
-          solution: gen.solution,
-          board: gen.puzzle.slice(),
-          history: [],
-          elapsedSec: 0,
-          completed: false
-        };
-      }
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
-      }
-
-      function parseSavedObject(raw) {
-        if (!raw) return null;
-        try {
-          const p = JSON.parse(raw);
-          const givens = Array.isArray(p.givens) ? p.givens : (Array.isArray(p.puzzle) ? p.puzzle : null);
-          if (
-            p &&
-            typeof p.level === "number" && p.level >= 1 &&
-            givens && givens.length === 81 &&
-            Array.isArray(p.solution) && p.solution.length === 81 &&
-            Array.isArray(p.board) && p.board.length === 81
-          ) {
-            const elapsedSec = typeof p.elapsedSec === "number"
-              ? p.elapsedSec
-              : (typeof p.elapsedSeconds === "number" ? p.elapsedSeconds : 0);
-
-            // 僅保留合法且非筆記的復原紀錄
-            const rawHistory = Array.isArray(p.history)
-              ? p.history
-              : (Array.isArray(p.undoStack) ? p.undoStack : []);
-            const history = [];
-            for (const item of rawHistory) {
-              if (
-                item &&
-                typeof item.idx === "number" &&
-                item.idx >= 0 && item.idx < 81 &&
-                typeof item.prevVal === "number"
-              ) {
-                history.push({ idx: item.idx, prevVal: item.prevVal });
-              }
-            }
-
-            return {
-              level: p.level,
-              givens,
-              solution: p.solution,
-              board: p.board,
-              history,
-              elapsedSec,
-              completed: Boolean(p.completed)
-            };
-          }
-        } catch (_) {}
-        return null;
-      }
-
-      function loadState() {
-        try {
-          const current = parseSavedObject(localStorage.getItem(STORAGE_KEY));
-          if (current) return current;
-
-          for (const key of LEGACY_KEYS) {
-            const migrated = parseSavedObject(localStorage.getItem(key));
-            if (migrated) return migrated;
-          }
-        } catch (_) {}
-        return null;
-      }
-
-      /* ======================================================================
-         執行期變數
-         ====================================================================== */
-      let state = null;
-      let selected = null;             // { r, c } | null（只允許選取空格）
-      let lastCell = { r: 4, c: 4 };   // 填對取消選取後，供方向鍵／WASD 接續移動
-      let activeDigit = null;          // 1..9 | null（相關性檢視模式）
-
-      let gameTimerId = null;
-      let deselectDeadline = 0;
-      let deselectRafId = null;
-      let statusTimerId = null;
-      let winTimeoutId = null;
-      let confirmCallback = null;
-
-      /* ======================================================================
-         DOM 參照
-         ====================================================================== */
-      const mLevel = document.getElementById("m-level");
-      const mDiff = document.getElementById("m-diff");
-      const mTimer = document.getElementById("m-timer");
-
-      const dLevel = document.getElementById("d-level");
-      const dDiff = document.getElementById("d-diff");
-      const dTimer = document.getElementById("d-timer");
-
-      const statusBar = document.getElementById("status-bar");
-      const countdownFill = document.getElementById("countdown-fill");
-      const boardEl = document.getElementById("board");
-      const numpadEl = document.getElementById("numpad");
-
-      const btnUndo = document.getElementById("btn-undo");
-      const btnRestart = document.getElementById("btn-restart");
-      const btnResetL1 = document.getElementById("btn-reset-l1");
-
-      const confirmModal = document.getElementById("confirm-modal");
-      const confirmTitle = document.getElementById("confirm-title");
-      const confirmDesc = document.getElementById("confirm-desc");
-      const confirmCancel = document.getElementById("confirm-cancel");
-      const confirmOk = document.getElementById("confirm-ok");
-
-      const winModal = document.getElementById("win-modal");
-      const winTitle = document.getElementById("win-title");
-      const winLevel = document.getElementById("win-level");
-      const winDiff = document.getElementById("win-diff");
-      const winTime = document.getElementById("win-time");
-      const btnNextLevel = document.getElementById("btn-next-level");
-
-      const cellEls = [];
-      const numBtnEls = [];
-
-      function isModalOpen() {
-        return confirmModal.classList.contains("active") || winModal.classList.contains("active");
-      }
-
-      /* ======================================================================
-         建立 9×9 棋盤與 1–9 數字鍵盤 DOM
-         ====================================================================== */
-      function buildDOM() {
-        boardEl.innerHTML = "";
-        cellEls.length = 0;
-
-        for (let idx = 0; idx < 81; idx++) {
-          const r = Math.floor(idx / 9);
-          const c = idx % 9;
-          const br = Math.floor(r / 3);
-          const bc = Math.floor(c / 3);
-
-          const cell = document.createElement("div");
-          cell.className = "cell" + ((br + bc) % 2 === 1 ? " box-alt" : "");
-          cell.setAttribute("role", "gridcell");
-
-          cell.addEventListener("pointerdown", (e) => {
-            if (isModalOpen() || state.completed) return;
-            e.preventDefault();
-            e.stopPropagation();
-
-            // 點擊題目預設格：攔截並顯示不可修改，取消選取
-            if (state.givens[idx] !== 0) {
-              selected = null;
-              stopDeselectTimer();
-              showStatusError("題目預設格不可修改");
-              triggerShake(idx);
-              vibrateSubtle();
-              render();
-              return;
-            }
-
-            // 已填入且正確的玩家格：不可再改，直接取消選取
-            if (state.board[idx] !== 0) {
-              selected = null;
-              stopDeselectTimer();
-              render();
-              return;
-            }
-
-            // 再次點擊目前選取的空格：立即取消選取
-            if (selected && selected.r === r && selected.c === c) {
-              selected = null;
-              stopDeselectTimer();
-              render();
-            } else {
-              selectCell(r, c);
-            }
-          });
-
-          boardEl.appendChild(cell);
-          cellEls.push(cell);
-        }
-
-        numpadEl.innerHTML = "";
-        numBtnEls.length = 0;
-        for (let n = 1; n <= 9; n++) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "num-btn";
-          btn.textContent = String(n);
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            handleDigitInput(n);
-          });
-          numpadEl.appendChild(btn);
-          numBtnEls.push(btn);
-        }
-      }
-
-      /* ======================================================================
-         固定高度狀態列文字訊息（平時空白安靜）
-         ====================================================================== */
-      function showStatusError(msg) {
-        clearTimeout(statusTimerId);
-        statusBar.textContent = msg;
-        statusTimerId = setTimeout(() => {
-          clearStatus();
-        }, 2400);
-      }
-
-      function clearStatus() {
-        clearTimeout(statusTimerId);
-        statusBar.textContent = "";
-      }
-
-      /* ======================================================================
-         3.0 秒靜音自動取消選取倒數條
-         ====================================================================== */
-      function stopDeselectTimer() {
-        if (deselectRafId !== null) {
-          cancelAnimationFrame(deselectRafId);
-          deselectRafId = null;
-        }
-        deselectDeadline = 0;
-        countdownFill.classList.remove("visible");
-        countdownFill.style.transform = "scaleX(0)";
-      }
-
-      function resetDeselectTimer() {
-        stopDeselectTimer();
-        if (!selected || isModalOpen() || state.completed) return;
-
-        deselectDeadline = performance.now() + AUTO_DESELECT_MS;
-        countdownFill.classList.add("visible");
-        countdownFill.style.transform = "scaleX(1)";
-
-        function tick(now) {
-          if (!selected || isModalOpen() || state.completed) {
-            stopDeselectTimer();
-            return;
-          }
-          const rem = deselectDeadline - now;
-          if (rem <= 0) {
-            stopDeselectTimer();
-            selected = null;
-            render();
-            return;
-          }
-          countdownFill.style.transform = `scaleX(${Math.max(0, Math.min(1, rem / AUTO_DESELECT_MS))})`;
-          deselectRafId = requestAnimationFrame(tick);
-        }
-
-        deselectRafId = requestAnimationFrame(tick);
-      }
-
-      /* ======================================================================
-         輔助函式
-         ====================================================================== */
-      function formatTime(sec) {
-        const m = Math.floor(sec / 60);
-        const s = sec % 60;
-        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-      }
-
-      function updateTimerUI() {
-        const t = formatTime(state.elapsedSec);
-        mTimer.textContent = t;
-        dTimer.textContent = t;
-      }
-
-      function findConflicts(r, c, d) {
-        let hasRow = false;
-        let hasCol = false;
-        let hasBox = false;
+      function isValidMove(grid, idx, num) {
+        const r = Math.floor(idx / 9);
+        const c = idx % 9;
         const br = Math.floor(r / 3) * 3;
         const bc = Math.floor(c / 3) * 3;
 
         for (let i = 0; i < 9; i++) {
-          if (i !== c && state.board[r * 9 + i] === d) hasRow = true;
-          if (i !== r && state.board[i * 9 + c] === d) hasCol = true;
-          const rr = br + Math.floor(i / 3);
-          const cc = bc + (i % 3);
-          if ((rr !== r || cc !== c) && state.board[rr * 9 + cc] === d) hasBox = true;
+          if (grid[r * 9 + i] === num) return false;
+          if (grid[i * 9 + c] === num) return false;
         }
-
-        const scopes = [];
-        if (hasRow) scopes.push("同列");
-        if (hasCol) scopes.push("同行");
-        if (hasBox) scopes.push("同宮");
-        return { hasConflict: scopes.length > 0, scopeText: scopes.join("、") };
-      }
-
-      // 僅套用純幾何水平微幅抖動（絕不變更任何顏色）
-      function triggerShake(idx) {
-        const el = cellEls[idx];
-        if (!el) return;
-        el.classList.remove("shake");
-        void el.offsetWidth;
-        el.classList.add("shake");
-        setTimeout(() => el.classList.remove("shake"), 350);
-      }
-
-      function vibrateSubtle() {
-        try {
-          if (typeof navigator !== "undefined" && navigator.vibrate) {
-            navigator.vibrate(30);
-          }
-        } catch (_) {}
-      }
-
-      /* ======================================================================
-         畫面渲染（零格子變色）
-         ====================================================================== */
-      function render() {
-        const lvText = `第 ${state.level} 關`;
-        const diffText = getDifficultyLabel(state.level);
-        mLevel.textContent = lvText;
-        dLevel.textContent = lvText;
-        mDiff.textContent = diffText;
-        dDiff.textContent = diffText;
-        updateTimerUI();
-
-        btnUndo.disabled = state.history.length === 0;
-
-        const isInspect = !selected && activeDigit !== null;
-        const selIdx = selected ? selected.r * 9 + selected.c : -1;
-        const selBox = selected
-          ? Math.floor(selected.r / 3) * 3 + Math.floor(selected.c / 3)
-          : -1;
-
-        for (let i = 0; i < 81; i++) {
-          const el = cellEls[i];
-          const r = Math.floor(i / 9);
-          const c = i % 9;
-          const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-          const val = state.board[i];
-          const isGiven = state.givens[i] !== 0;
-
-          el.classList.toggle("given", isGiven);
-
-          const isSelected = selected !== null && i === selIdx;
-          const isSelPeer =
-            selected !== null &&
-            !isSelected &&
-            (r === selected.r || c === selected.c || b === selBox);
-
-          el.classList.toggle("selected", isSelected);
-          el.classList.toggle("sel-peer", isSelPeer);
-
-          if (val !== 0) {
-            const showRing = isInspect && val === activeDigit;
-            el.innerHTML = `<span class="cell-digit${showRing ? " inspect-ring" : ""}">${val}</span>`;
-          } else {
-            el.textContent = "";
-          }
-        }
-
-        for (let n = 1; n <= 9; n++) {
-          numBtnEls[n - 1].classList.toggle("inspecting", isInspect && activeDigit === n);
-        }
-      }
-
-      /* ======================================================================
-         核心互動規則
-         ====================================================================== */
-      function selectCell(r, c) {
-        activeDigit = null;
-        selected = { r, c };
-        lastCell = { r, c };
-        render();
-        resetDeselectTimer();
-      }
-
-      function handleDigitInput(digit) {
-        if (isModalOpen() || state.completed) return;
-
-        // 無選取空格時：靜音切換「數字相關性檢視模式」（狀態列完全無提示）
-        if (!selected) {
-          activeDigit = activeDigit === digit ? null : digit;
-          render();
-          return;
-        }
-
-        const { r, c } = selected;
-        const idx = r * 9 + c;
-
-        // 預設題目格保護
-        if (state.givens[idx] !== 0) {
-          showStatusError("題目預設格不可修改");
-          triggerShake(idx);
-          vibrateSubtle();
-          resetDeselectTimer();
-          return;
-        }
-
-        // 若已填對不可再改
-        if (state.board[idx] !== 0) {
-          selected = null;
-          stopDeselectTimer();
-          render();
-          return;
-        }
-
-        // 永久開啟：同行／同列／同宮衝突攔截（絕不寫入棋盤與復原紀錄）
-        const conflict = findConflicts(r, c, digit);
-        if (conflict.hasConflict) {
-          showStatusError(`${conflict.scopeText}已有 ${digit}，無法放入`);
-          triggerShake(idx);
-          vibrateSubtle();
-          resetDeselectTimer();
-          return;
-        }
-
-        // 永久開啟：唯一解答案攔截（絕不寫入棋盤與復原紀錄）
-        if (digit !== state.solution[idx]) {
-          showStatusError(`此格答案不是 ${digit}，無法放入`);
-          triggerShake(idx);
-          vibrateSubtle();
-          resetDeselectTimer();
-          return;
-        }
-
-        // 合法正確填入：直接寫入、存入復原紀錄、立刻取消選取、停止 3 秒倒數條、記住 lastCell
-        state.history.push({ idx, prevVal: 0 });
-        if (state.history.length > 200) state.history.shift();
-        state.board[idx] = digit;
-
-        lastCell = { r, c };
-        selected = null;
-        activeDigit = null;
-        stopDeselectTimer();
-        clearStatus();
-        saveState();
-        render();
-
-        if (isBoardComplete()) {
-          handleWin();
-        }
-      }
-
-      function handleUndo() {
-        if (isModalOpen() || state.completed || state.history.length === 0) return;
-        const entry = state.history.pop();
-        state.board[entry.idx] = entry.prevVal;
-        clearStatus();
-        saveState();
-        render();
-        if (selected) resetDeselectTimer();
-      }
-
-      function isBoardComplete() {
-        for (let i = 0; i < 81; i++) {
-          if (state.board[i] === 0 || state.board[i] !== state.solution[i]) {
-            return false;
+        for (let dr = 0; dr < 3; dr++) {
+          for (let dc = 0; dc < 3; dc++) {
+            if (grid[(br + dr) * 9 + (bc + dc)] === num) return false;
           }
         }
         return true;
       }
 
-      function handleWin() {
-        state.completed = true;
-        selected = null;
-        activeDigit = null;
-        stopDeselectTimer();
-        stopGameTimer();
-        clearStatus();
-        saveState();
-        render();
-
-        clearTimeout(winTimeoutId);
-        winTimeoutId = setTimeout(() => {
-          winTitle.textContent = `第 ${state.level} 關 完成！`;
-          winLevel.textContent = String(state.level);
-          winDiff.textContent = getDifficultyLabel(state.level);
-          winTime.textContent = formatTime(state.elapsedSec);
-          winModal.classList.add("active");
-        }, 180);
+      function fillGrid(grid) {
+        const emptyIdx = grid.indexOf(0);
+        if (emptyIdx === -1) return true;
+        const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        for (const n of nums) {
+          if (isValidMove(grid, emptyIdx, n)) {
+            grid[emptyIdx] = n;
+            if (fillGrid(grid)) return true;
+            grid[emptyIdx] = 0;
+          }
+        }
+        return false;
       }
 
-      function restartLevel() {
-        clearTimeout(winTimeoutId);
-        state.board = state.givens.slice();
-        state.history = [];
-        state.elapsedSec = 0;
-        state.completed = false;
-        selected = null;
-        activeDigit = null;
-        stopDeselectTimer();
-        clearStatus();
-        winModal.classList.remove("active");
-        saveState();
-        startGameTimer();
-        render();
+      function generateLevel(lv) {
+        const solved = new Array(81).fill(0);
+        fillGrid(solved);
+
+        const targetHoles = getHolesForLevel(lv);
+        const puz = solved.slice();
+        const indices = shuffle([...Array(81).keys()]);
+
+        for (let i = 0; i < targetHoles; i++) {
+          puz[indices[i]] = 0;
+        }
+
+        return { solved, puz };
       }
 
-      function goToLevel(level) {
-        clearTimeout(winTimeoutId);
-        state = createFreshState(level);
-        selected = null;
-        activeDigit = null;
-        lastCell = { r: 4, c: 4 };
-        stopDeselectTimer();
-        clearStatus();
-        winModal.classList.remove("active");
-        saveState();
-        startGameTimer();
-        render();
+      // ======================================================================
+      // 計時器與狀態列提示
+      // ======================================================================
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       }
 
-      /* ======================================================================
-         計時器（分頁隱藏自動暫停，返回繼續）與自訂確認對話框
-         ====================================================================== */
-      function startGameTimer() {
-        stopGameTimer();
-        if (state.completed) return;
-        gameTimerId = setInterval(() => {
-          if (document.visibilityState === "visible" && !isModalOpen() && !state.completed) {
-            state.elapsedSec++;
-            updateTimerUI();
-            if (state.elapsedSec % 5 === 0) saveState();
+      function updateTimerDisplay() {
+        const t = formatTime(elapsedSec);
+        mTimerEl.textContent = t;
+        dTimerEl.textContent = t;
+      }
+
+      function startTimer() {
+        stopTimer();
+        timerId = setInterval(() => {
+          if (!isWon) {
+            elapsedSec += 1;
+            updateTimerDisplay();
           }
         }, 1000);
       }
 
-      function stopGameTimer() {
-        if (gameTimerId !== null) {
-          clearInterval(gameTimerId);
-          gameTimerId = null;
+      function stopTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
         }
       }
 
-      function openConfirm(title, desc, okText, onOk) {
-        stopDeselectTimer();
-        confirmTitle.textContent = title;
-        confirmDesc.textContent = desc;
-        confirmOk.textContent = okText;
-        confirmCallback = onOk;
-        confirmModal.classList.add("active");
+      function showStatus(msg, durationMs = 2200) {
+        statusBarEl.textContent = msg;
+        if (statusTimer) clearTimeout(statusTimer);
+        if (countdownRaf) cancelAnimationFrame(countdownRaf);
+
+        countdownFillEl.classList.add('visible');
+        const start = performance.now();
+
+        function tick(now) {
+          const elapsed = now - start;
+          const remain = Math.max(0, 1 - elapsed / durationMs);
+          countdownFillEl.style.transform = `scaleX(${remain})`;
+          if (remain > 0) {
+            countdownRaf = requestAnimationFrame(tick);
+          } else {
+            countdownFillEl.classList.remove('visible');
+          }
+        }
+        countdownRaf = requestAnimationFrame(tick);
+
+        statusTimer = setTimeout(() => {
+          statusBarEl.textContent = '';
+          countdownFillEl.classList.remove('visible');
+          countdownFillEl.style.transform = 'scaleX(0)';
+        }, durationMs);
       }
 
-      function closeConfirm() {
-        confirmModal.classList.remove("active");
-        confirmCallback = null;
-        if (selected) resetDeselectTimer();
+      function triggerShake(idx) {
+        const cell = boardEl.children[idx];
+        if (!cell) return;
+        cell.classList.remove('shake');
+        void cell.offsetWidth; // 重新觸發動畫
+        cell.classList.add('shake');
       }
 
-      /* ======================================================================
-         事件與鍵盤快捷鍵（只保留方向鍵/WASD、1–9、Esc、Ctrl/Cmd+Z）
-         ====================================================================== */
-      function bindEvents() {
-        btnUndo.addEventListener("click", (e) => {
-          e.stopPropagation();
-          handleUndo();
-        });
+      // ======================================================================
+      // 渲染畫面
+      // ======================================================================
+      function buildBoardDOM() {
+        boardEl.innerHTML = '';
+        for (let i = 0; i < 81; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.setAttribute('role', 'gridcell');
+          cell.dataset.idx = i;
 
-        btnRestart.addEventListener("click", (e) => {
-          e.stopPropagation();
-          openConfirm(
-            "重來本關",
-            `確定要重新開始第 ${state.level} 關嗎？目前填入的數字與計時將會重置。`,
-            "確定",
-            restartLevel
-          );
-        });
+          const r = Math.floor(i / 9);
+          const c = i % 9;
+          const boxIdx = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+          if (boxIdx % 2 === 1) cell.classList.add('box-alt');
 
-        btnResetL1.addEventListener("click", (e) => {
-          e.stopPropagation();
-          openConfirm(
-            "回第一關",
-            "確定要重置進度並回到第 1 關嗎？",
-            "確定",
-            () => goToLevel(1)
-          );
-        });
+          const span = document.createElement('span');
+          span.className = 'cell-digit';
+          cell.appendChild(span);
 
-        confirmCancel.addEventListener("click", closeConfirm);
-        confirmOk.addEventListener("click", () => {
-          const cb = confirmCallback;
-          confirmModal.classList.remove("active");
-          confirmCallback = null;
-          if (cb) cb();
-        });
-        confirmModal.addEventListener("click", (e) => {
-          if (e.target === confirmModal) closeConfirm();
-        });
-
-        btnNextLevel.addEventListener("click", () => goToLevel(state.level + 1));
-
-        // 點擊棋盤與控制區外空白處：立刻取消選取與相關性檢視
-        document.getElementById("app-shell").addEventListener("pointerdown", (e) => {
-          if (isModalOpen()) return;
-          if (!e.target.closest("#board-frame") && !e.target.closest("#controls-panel")) {
-            if (selected || activeDigit !== null) {
-              selected = null;
-              activeDigit = null;
-              stopDeselectTimer();
-              render();
-            }
-          }
-        });
-
-        document.addEventListener("keydown", (e) => {
-          if (confirmModal.classList.contains("active")) {
-            if (e.key === "Escape") closeConfirm();
-            return;
-          }
-          if (winModal.classList.contains("active")) {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              goToLevel(state.level + 1);
-            }
-            return;
-          }
-
-          const key = e.key;
-          const lower = key.toLowerCase();
-          const mod = e.ctrlKey || e.metaKey;
-
-          // 復原：Ctrl+Z / Cmd+Z（不保留 Ctrl+Shift+Z / Ctrl+Y）
-          if (mod && !e.shiftKey && lower === "z") {
-            e.preventDefault();
-            handleUndo();
-            return;
-          }
-
-          if (key === "Escape") {
-            if (selected || activeDigit !== null) {
-              selected = null;
-              activeDigit = null;
-              stopDeselectTimer();
-              render();
-            }
-            return;
-          }
-
-          // 方向鍵／WASD 移動選取空格
-          let dr = 0;
-          let dc = 0;
-          if (key === "ArrowUp" || lower === "w") dr = -1;
-          else if (key === "ArrowDown" || lower === "s") dr = 1;
-          else if (key === "ArrowLeft" || lower === "a") dc = -1;
-          else if (key === "ArrowRight" || lower === "d") dc = 1;
-
-          if (dr !== 0 || dc !== 0) {
-            e.preventDefault();
-            activeDigit = null;
-            let nr = selected ? (selected.r + dr + 9) % 9 : lastCell.r;
-            let nc = selected ? (selected.c + dc + 9) % 9 : lastCell.c;
-
-            // 若起始格非空格，沿方向尋找下一個空格（最多 81 次防止無窮迴圈）
-            let steps = 0;
-            while (state.board[nr * 9 + nc] !== 0 && steps < 81) {
-              nr = (nr + dr + 9) % 9;
-              nc = (nc + dc + 9) % 9;
-              steps++;
-            }
-
-            if (state.board[nr * 9 + nc] === 0) {
-              selected = { r: nr, c: nc };
-              lastCell = { r: nr, c: nc };
-              render();
-              resetDeselectTimer();
-            }
-            return;
-          }
-
-          if (key >= "1" && key <= "9") {
-            e.preventDefault();
-            handleDigitInput(Number(key));
-          }
-        });
+          cell.addEventListener('click', () => handleCellClick(i));
+          boardEl.appendChild(cell);
+        }
       }
 
-      /* ======================================================================
-         初始化
-         ====================================================================== */
-      function init() {
-        buildDOM();
-        bindEvents();
+      function buildNumpadDOM() {
+        numpadEl.innerHTML = '';
+        for (let n = 1; n <= 9; n++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'num-btn';
+          btn.textContent = n;
+          btn.dataset.num = n;
+          btn.addEventListener('click', () => handleNumberInput(n));
+          numpadEl.appendChild(btn);
+        }
+      }
 
-        const saved = loadState();
-        state = saved ? saved : createFreshState(1);
-        saveState();
-        render();
+      function render() {
+        const diffLabel = getDiffLabel(level);
+        mLevelEl.textContent = `第 ${level} 關`;
+        dLevelEl.textContent = `第 ${level} 關`;
+        mDiffEl.textContent = diffLabel;
+        dDiffEl.textContent = diffLabel;
 
-        if (state.completed) {
-          winTitle.textContent = `第 ${state.level} 關 完成！`;
-          winLevel.textContent = String(state.level);
-          winDiff.textContent = getDifficultyLabel(state.level);
-          winTime.textContent = formatTime(state.elapsedSec);
-          winModal.classList.add("active");
+        btnUndo.disabled = history.length === 0;
+
+        const selR = selectedIdx !== null ? Math.floor(selectedIdx / 9) : -1;
+        const selC = selectedIdx !== null ? selectedIdx % 9 : -1;
+        const selBox = selectedIdx !== null ? Math.floor(selR / 3) * 3 + Math.floor(selC / 3) : -1;
+
+        for (let i = 0; i < 81; i++) {
+          const cell = boardEl.children[i];
+          const span = cell.firstElementChild;
+          const val = board[i];
+          const isGiven = puzzle[i] !== 0;
+
+          cell.classList.toggle('given', isGiven);
+          span.textContent = val === 0 ? '' : String(val);
+
+          const r = Math.floor(i / 9);
+          const c = i % 9;
+          const box = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+
+          const isSelected = selectedIdx === i;
+          const isPeer =
+            selectedIdx !== null &&
+            !isSelected &&
+            (r === selR || c === selC || box === selBox);
+
+          cell.classList.toggle('selected', isSelected);
+          cell.classList.toggle('sel-peer', isPeer);
+          span.classList.toggle('inspect-ring', inspectDigit !== null && val === inspectDigit);
+        }
+
+        for (const btn of numpadEl.children) {
+          const n = Number(btn.dataset.num);
+          btn.classList.toggle('inspecting', inspectDigit === n);
+        }
+      }
+
+      // ======================================================================
+      // 互動操作
+      // ======================================================================
+      function handleCellClick(idx) {
+        if (isWon) return;
+        const val = board[idx];
+
+        if (val !== 0) {
+          // 點擊已有數字：切換該數字的檢視圓圈
+          selectedIdx = null;
+          inspectDigit = inspectDigit === val ? null : val;
         } else {
-          startGameTimer();
+          // 點擊空格：進入選取狀態，取消檢視圓圈
+          inspectDigit = null;
+          selectedIdx = selectedIdx === idx ? null : idx;
         }
+        render();
       }
 
-      init();
+      function handleNumberInput(num) {
+        if (isWon) return;
+
+        // 未選取空格時，點擊下方數字鍵可作為檢視高亮
+        if (selectedIdx === null) {
+          inspectDigit = inspectDigit === num ? null : num;
+          render();
+          return;
+        }
+
+        if (puzzle[selectedIdx] !== 0) return;
+
+        if (solution[selectedIdx] !== num) {
+          triggerShake(selectedIdx);
+          showStatus(`此格不能填入 ${num}`);
+          return;
+        }
+
+        // 正確填入
+        const prev = board[selectedIdx];
+        if (prev !== num) {
+          history.push({ index: selectedIdx, prev });
+          board[selectedIdx] = num;
+        }
+
+        // 填入後若還有同數字可檢視，取消選取並檢查是否過關
+        selectedIdx = null;
+        inspectDigit = num;
+        render();
+        checkWin();
+      }
+
+      function checkWin() {
+        for (let i = 0; i < 81; i++) {
+          if (board[i] !== solution[i]) return;
+        }
+        isWon = true;
+        stopTimer();
+        showWinModal();
+      }
+
+      function undoMove() {
+        if (isWon || history.length === 0) return;
+        const last = history.pop();
+        board[last.index] = last.prev;
+        selectedIdx = last.index;
+        inspectDigit = null;
+        render();
+      }
+
+      function loadLevel(lv, keepSamePuzzle = false) {
+        level = lv;
+        localStorage.setItem(STORAGE_KEY, String(level));
+        isWon = false;
+        selectedIdx = null;
+        inspectDigit = null;
+        history = [];
+        elapsedSec = 0;
+        updateTimerDisplay();
+        statusBarEl.textContent = '';
+
+        if (!keepSamePuzzle) {
+          const data = generateLevel(level);
+          solution = data.solved;
+          puzzle = data.puz;
+        }
+        board = puzzle.slice();
+        render();
+        startTimer();
+      }
+
+      // ======================================================================
+      // 對話框
+      // ======================================================================
+      function closeModal() {
+        modalBackdrop.classList.remove('active');
+      }
+
+      function showWinModal() {
+        modalTitle.textContent = `恭喜完成第 ${level} 關！`;
+        modalDesc.textContent = '全數格位正確無誤，準備挑戰下一關嗎？';
+        modalStats.style.display = 'grid';
+        statLevel.textContent = String(level);
+        statDiff.textContent = getDiffLabel(level);
+        statTime.textContent = formatTime(elapsedSec);
+
+        modalActions.innerHTML = '';
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'btn-primary';
+        nextBtn.textContent = '下一關';
+        nextBtn.addEventListener('click', () => {
+          closeModal();
+          loadLevel(level + 1);
+        });
+        modalActions.appendChild(nextBtn);
+        modalBackdrop.classList.add('active');
+      }
+
+      function showConfirmModal(title, desc, confirmLabel, onConfirm, isDanger = false) {
+        modalTitle.textContent = title;
+        modalDesc.textContent = desc;
+        modalStats.style.display = 'none';
+
+        modalActions.innerHTML = '';
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'btn-secondary';
+        cancelBtn.textContent = '取消';
+        cancelBtn.addEventListener('click', closeModal);
+
+        const okBtn = document.createElement('button');
+        okBtn.className = isDanger ? 'btn-danger' : 'btn-primary';
+        okBtn.textContent = confirmLabel;
+        okBtn.addEventListener('click', () => {
+          closeModal();
+          onConfirm();
+        });
+
+        modalActions.appendChild(cancelBtn);
+        modalActions.appendChild(okBtn);
+        modalBackdrop.classList.add('active');
+      }
+
+      // 按鈕事件
+      btnUndo.addEventListener('click', undoMove);
+      btnRestart.addEventListener('click', () => {
+        showConfirmModal(
+          '重來本關',
+          '確定要清空目前填寫的數字，重新開始這一關嗎？',
+          '確定重來',
+          () => loadLevel(level, true)
+        );
+      });
+      btnResetL1.addEventListener('click', () => {
+        showConfirmModal(
+          '回到第一關',
+          '確定要回到第 1 關（新手難度）重新開始嗎？',
+          '回第一關',
+          () => loadLevel(1, false),
+          true
+        );
+      });
+
+      // 鍵盤支援（1-9 輸入、Backspace/z 復原、Esc 取消選取）
+      window.addEventListener('keydown', (e) => {
+        if (modalBackdrop.classList.contains('active')) return;
+        if (e.key >= '1' && e.key <= '9') {
+          handleNumberInput(Number(e.key));
+        } else if (e.key === 'Escape') {
+          selectedIdx = null;
+          inspectDigit = null;
+          render();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undoMove();
+        }
+      });
+
+      // 初始化
+      buildBoardDOM();
+      buildNumpadDOM();
+      const savedLevel = Number(localStorage.getItem(STORAGE_KEY));
+      const initialLevel = Number.isInteger(savedLevel) && savedLevel >= 1 ? savedLevel : 1;
+      loadLevel(initialLevel);
     })();
   </script>
 </body>
