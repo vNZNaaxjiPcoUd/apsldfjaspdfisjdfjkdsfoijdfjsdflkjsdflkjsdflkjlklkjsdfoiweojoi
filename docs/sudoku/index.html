@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>9×9 無限關卡數獨</title>
+  <style>
+    /* ==========================================================================
+       設計變數：極深黑背景 + 柔和淡綠色調（完全離線、零外部資源）
+       ========================================================================== */
+    :root {
+      --bg-page: #070A08;
+      --bg-card: #0E1411;
+      --bg-box-a: #0B100D;
+      --bg-box-b: #0F1612;
+      --bg-btn: #111A15;
+      --bg-btn-hover: #17231C;
+      --bg-btn-active: #1D2D24;
+
+      --line-thin: #202D26;
+      --line-box: #58816A;
+
+      --accent: #9FD8B4;
+      --text-muted: #7C9888;
+      --text-given: #E2ECE6;
+      --text-user: #9FD8B4;
+
+      /* 選取空格與極淡中性十字準星（僅在「選取空格」時使用） */
+      --sel-bg: rgba(159, 216, 180, 0.12);
+      --sel-peer: rgba(255, 255, 255, 0.032);
+
+      /* 狀態列錯誤文字（僅用於固定高度狀態列，絕不用於格子變色） */
+      --status-err: #E6A8A8;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-page);
+      color: var(--text-given);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* 極矮橫向螢幕允許垂直捲動以避免內容裁切 */
+    @media (max-height: 440px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+        max-height: none;
+      }
+    }
+
+    /* ==========================================================================
+       最大化自適應外殼（100dvh 無捲軸單螢幕體驗）
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* 手機版精簡頂部資訊列 */
+    .mobile-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-thin);
+      border-radius: var(--radius-md);
+      padding: 6px 12px;
+      min-height: 42px;
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .app-title {
+      font-size: clamp(0.92rem, 3.2vw, 1.05rem);
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .level-text {
+      font-size: clamp(0.86rem, 2.9vw, 0.96rem);
+      font-weight: 700;
+      color: var(--text-given);
+      white-space: nowrap;
+    }
+
+    .diff-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--bg-page);
+      background: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: clamp(0.8rem, 2.7vw, 0.88rem);
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--bg-box-a);
+      border: 1px solid var(--line-thin);
+      border-radius: var(--radius-sm);
+      padding: 3px 9px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 固定高度狀態列（28px）+ 3px 靜音自動取消倒數進度條（避免任何畫面跳動） */
+    .status-region {
+      width: 100%;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--line-thin);
+    }
+
+    .status-bar {
+      height: 28px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.76rem, 2.6vw, 0.86rem);
+      font-weight: 600;
+      color: var(--status-err);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .countdown-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(32, 45, 38, 0.5);
+      overflow: hidden;
+    }
+
+    .countdown-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .countdown-fill.visible {
+      opacity: 1;
+    }
+
+    /* 主工作區：手機直向排列，寬螢幕左右雙欄 */
+    .workspace {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .board-stage {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-frame {
+      height: 100%;
+      max-height: 100%;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--bg-card);
+      border: 2px solid var(--line-box);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       9×9 棋盤單格：嚴格禁止任何背景色、邊框色、文字色轉場動畫（transition: none）
+       ========================================================================== */
+    .cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid var(--line-thin);
+      border-bottom: 1px solid var(--line-thin);
+      background-color: var(--bg-box-a);
+      font-size: clamp(1.18rem, 5.2vw, 2.38rem);
+      font-weight: 600;
+      color: var(--text-user);
+      cursor: pointer;
+      outline: none;
+      transition: none;
+    }
+
+    /* 3×3 九宮格極細微交錯深底色（強化區塊辨識） */
+    .cell.box-alt {
+      background-color: var(--bg-box-b);
+    }
+
+    .cell:nth-child(9n) { border-right: none; }
+    .cell:nth-child(n+73) { border-bottom: none; }
+
+    /* 3×3 宮粗格線 */
+    .cell:nth-child(3n):not(:nth-child(9n)) {
+      border-right: 2px solid var(--line-box);
+    }
+    .cell:nth-child(n+19):nth-child(-n+27),
+    .cell:nth-child(n+46):nth-child(-n+54) {
+      border-bottom: 2px solid var(--line-box);
+    }
+
+    .cell.given {
+      color: var(--text-given);
+      font-weight: 700;
+    }
+
+    /* 僅於「選取空格」時顯示柔和淡綠選取框與極淡中性十字準星 */
+    .cell.sel-peer {
+      background-image: linear-gradient(var(--sel-peer), var(--sel-peer));
+    }
+
+    .cell.selected {
+      background-image: linear-gradient(var(--sel-bg), var(--sel-bg));
+      box-shadow: inset 0 0 0 2px var(--accent);
+      z-index: 3;
+    }
+
+    /* 純幾何水平微幅抖動（只修改 transform，絕不改任何顏色） */
+    .cell.shake {
+      animation: cellShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      z-index: 6;
+    }
+
+    @keyframes cellShake {
+      10%, 90% { transform: translateX(-2px); }
+      20%, 80% { transform: translateX(3px); }
+      30%, 50%, 70% { transform: translateX(-4px); }
+      40%, 60% { transform: translateX(4px); }
+    }
+
+    /* 數字字元本體（相關性檢視模式使用 currentColor 極簡細圓圈） */
+    .cell-digit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.38em;
+      height: 1.38em;
+      line-height: 1;
+      border-radius: 50%;
+    }
+
+    .cell-digit.inspect-ring {
+      border: 1.5px solid currentColor;
+    }
+
+    /* 控制區 */
+    .controls-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* 寬螢幕右側欄專屬標題卡片（手機隱藏） */
+    .desktop-header {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-thin);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .desktop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 精簡操作列：只保留「復原」、「重來」、「回第一關」3 顆寬敞按鈕 */
+    .action-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .action-btn {
+      background: var(--bg-btn);
+      border: 1px solid var(--line-thin);
+      color: var(--text-given);
+      border-radius: var(--radius-sm);
+      min-height: 44px;
+      padding: 8px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: clamp(0.84rem, 2.8vw, 0.94rem);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: var(--bg-btn-hover);
+      border-color: var(--line-box);
+    }
+
+    .action-btn:active:not(:disabled) {
+      background: var(--bg-btn-active);
+      transform: scale(0.96);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .action-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* 1–9 數字鍵盤（乾淨純數字、無剩餘顆數徽章、無提示文字） */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 5px;
+    }
+
+    .num-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--line-thin);
+      border-radius: var(--radius-sm);
+      min-height: 48px;
+      padding: 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.24rem, 4.8vw, 1.7rem);
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .num-btn:hover {
+      background: var(--bg-btn-hover);
+      border-color: var(--line-box);
+    }
+
+    .num-btn:active {
+      background: var(--bg-btn-active);
+      transform: scale(0.94);
+    }
+
+    /* 相關性檢視模式：僅在下方數字按鈕加上柔和淡綠邊框 */
+    .num-btn.inspecting {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    /* 電腦／橫向寬螢幕（>= 760px）左右雙欄最大化排版 */
+    @media (min-width: 760px) and (min-height: 480px) {
+      .app-shell {
+        padding: 14px 20px;
+        gap: 10px;
+      }
+
+      .mobile-header {
+        display: none;
+      }
+
+      .desktop-header {
+        display: flex;
+      }
+
+      .workspace {
+        flex-direction: row;
+        gap: 24px;
+      }
+
+      .board-stage {
+        height: 100%;
+      }
+
+      .controls-panel {
+        width: 316px;
+        gap: 14px;
+      }
+
+      .action-row {
+        gap: 10px;
+      }
+
+      .action-btn {
+        min-height: 46px;
+        font-size: 0.92rem;
+      }
+
+      .numpad {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .num-btn {
+        min-height: 62px;
+        font-size: 1.85rem;
+      }
+
+      .cell {
+        font-size: clamp(1.7rem, 4.2vh, 2.6rem);
+      }
+    }
+
+    /* 自訂黑底淡綠對話框（取代系統 confirm / alert） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 8, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .modal-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-given);
+      line-height: 1.5;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-box-a);
+      border: 1px solid var(--line-thin);
+      border-radius: var(--radius-md);
+      padding: 12px 8px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      color: var(--bg-page);
+    }
+
+    .btn-secondary {
+      background: var(--bg-btn);
+      border: 1px solid var(--line-thin);
+      color: var(--text-given);
+    }
+
+    .btn-danger {
+      background: #2E1919;
+      border: 1px solid #9E5C5C;
+      color: #F0C2C2;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- 手機版精簡資訊列 -->
+    <header class="mobile-header">
+      <div class="brand-group">
+        <span class="app-title">9×9 數獨</span>
+        <span class="level-text" id="m-level">第 1 關</span>
+        <span class="diff-badge" id="m-diff">入門</span>
+      </div>
+      <div class="timer-pill">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15 15"></polyline>
+        </svg>
+        <span id="m-timer">00:00</span>
+      </div>
+    </header>
+
+    <!-- 固定高度狀態列（28px）+ 3px 靜音自動取消倒數進度條 -->
+    <div class="status-region">
+      <div class="status-bar" id="status-bar" aria-live="polite"></div>
+      <div class="countdown-track">
+        <div class="countdown-fill" id="countdown-fill"></div>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <!-- 9×9 正方形棋盤舞台 -->
+      <section class="board-stage">
+        <div class="board-frame" id="board-frame">
+          <div class="board-grid" id="board" role="grid"></div>
+        </div>
+      </section>
+
+      <!-- 右側／底部控制面板 -->
+      <aside class="controls-panel" id="controls-panel">
+        <!-- 電腦／橫向專屬側欄標題 -->
+        <div class="desktop-header">
+          <div class="desktop-row">
+            <span class="app-title">9×9 無限關卡數獨</span>
+            <span class="diff-badge" id="d-diff">入門</span>
+          </div>
+          <div class="desktop-row">
+            <span class="level-text" id="d-level">第 1 關</span>
+            <div class="timer-pill">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15 15"></polyline>
+              </svg>
+              <span id="d-timer">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 只保留 3 顆操作按鈕：復原、重來、回第一關 -->
+        <div class="action-row">
+          <button class="action-btn" id="btn-undo" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 14L4 9l5-5"></path>
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+            </svg>
+            <span>復原</span>
+          </button>
+
+          <button class="action-btn" id="btn-restart" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>重來</span>
+          </button>
+
+          <button class="action-btn" id="btn-reset-l1" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 11l9-8 9 8"></path>
+              <path d="M5 10v10h14V10"></path>
+            </svg>
+            <span>回第一關</span>
+          </button>
+        </div>
+
+        <!-- 1–9 乾淨數字鍵盤（無提示文字、無剩餘顆數徽章） -->
+        <div class="numpad" id="numpad"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 自訂確認對話框 -->
+  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 class="modal-title" id="confirm-title">確認操作</h3>
+      <p class="modal-desc" id="confirm-desc"></p>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="confirm-cancel" type="button">取消</button>
+        <button class="btn-danger" id="confirm-ok" type="button">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 過關對話框 -->
+  <div class="modal-backdrop" id="win-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 class="modal-title" id="win-title">第 1 關 完成！</h3>
+      <div class="modal-stats">
+        <div class="stat-item">
+          <span class="stat-label">完成關卡</span>
+          <span class="stat-val" id="win-level">1</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">難度</span>
+          <span class="stat-val" id="win-diff">入門</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">用時</span>
+          <span class="stat-val" id="win-time">00:00</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-next-level" type="button">前往下一關</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "sudoku_infinite_clean_v1";
+      const LEGACY_KEYS = [
+        "sudoku_infinite_offline_v6_no_color_hint",
+        "sudoku_infinite_offline_v5",
+        "sudoku_infinite_offline_v4",
+        "sudoku_infinite_offline_v3",
+        "sudoku_infinite_offline_v2",
+        "sudoku_infinite_offline_v1"
+      ];
+      const AUTO_DESELECT_MS = 3000;
+
+      /* ======================================================================
+         確定性種子亂數 (Mulberry32)
+         ====================================================================== */
+      function createPRNG(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function shuffle(arr, rand) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      /* ======================================================================
+         漸進式難度曲線：第 1 關挖空 36 格（45 提示），上限 58 格（23 提示）
+         ====================================================================== */
+      function getTargetHoles(level) {
+        if (level <= 1) return 36;
+        if (level === 2) return 40;
+        if (level === 3) return 44;
+        if (level === 4) return 48;
+        if (level === 5) return 52;
+        if (level <= 7) return 55;
+        return Math.min(58, 55 + Math.floor((level - 6) / 4));
+      }
+
+      function getDifficultyLabel(level) {
+        if (level <= 1) return "入門";
+        if (level <= 2) return "簡單";
+        if (level <= 3) return "普通";
+        if (level <= 4) return "進階";
+        if (level <= 6) return "困難";
+        if (level <= 9) return "專家";
+        if (level <= 14) return "大師";
+        return "極限";
+      }
+
+      /* ======================================================================
+         產生合法完整 9×9 終盤（對角三宮先填 + 回溯）
+         ====================================================================== */
+      function generateFullBoard(rand) {
+        const board = new Array(81).fill(0);
+        const rowMask = new Int32Array(9);
+        const colMask = new Int32Array(9);
+        const boxMask = new Int32Array(9);
+
+        for (const boxIdx of [0, 4, 8]) {
+          const br = Math.floor(boxIdx / 3) * 3;
+          const bc = (boxIdx % 3) * 3;
+          const digits = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rand);
+          let k = 0;
+          for (let dr = 0; dr < 3; dr++) {
+            for (let dc = 0; dc < 3; dc++) {
+              const r = br + dr;
+              const c = bc + dc;
+              const d = digits[k++];
+              const bit = 1 << d;
+              board[r * 9 + c] = d;
+              rowMask[r] |= bit;
+              colMask[c] |= bit;
+              boxMask[boxIdx] |= bit;
+            }
+          }
+        }
+
+        function solve(pos) {
+          while (pos < 81 && board[pos] !== 0) pos++;
+          if (pos === 81) return true;
+          const r = Math.floor(pos / 9);
+          const c = pos % 9;
+          const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+          const digits = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rand);
+
+          for (let i = 0; i < 9; i++) {
+            const d = digits[i];
+            const bit = 1 << d;
+            if ((rowMask[r] & bit) || (colMask[c] & bit) || (boxMask[b] & bit)) continue;
+            board[pos] = d;
+            rowMask[r] |= bit;
+            colMask[c] |= bit;
+            boxMask[b] |= bit;
+            if (solve(pos + 1)) return true;
+            board[pos] = 0;
+            rowMask[r] ^= bit;
+            colMask[c] ^= bit;
+            boxMask[b] ^= bit;
+          }
+          return false;
+        }
+
+        solve(0);
+        return board;
+      }
+
+      /* ======================================================================
+         Bitmask + MRV 極速唯一解驗證器
+         ====================================================================== */
+      function countSolutions(flatGrid, limit = 2, maxNodes = 24000) {
+        const g = flatGrid.slice();
+        const rowMask = new Int32Array(9);
+        const colMask = new Int32Array(9);
+        const boxMask = new Int32Array(9);
+        const empties = [];
+
+        for (let i = 0; i < 81; i++) {
+          const v = g[i];
+          if (v !== 0) {
+            const r = Math.floor(i / 9);
+            const c = i % 9;
+            const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+            const bit = 1 << v;
+            rowMask[r] |= bit;
+            colMask[c] |= bit;
+            boxMask[b] |= bit;
+          } else {
+            empties.push(i);
+          }
+        }
+
+        let solutions = 0;
+        let nodes = 0;
+        let aborted = false;
+
+        function popCount(x) {
+          let cnt = 0;
+          while (x) {
+            x &= x - 1;
+            cnt++;
+          }
+          return cnt;
+        }
+
+        function backtrack(done) {
+          if (solutions >= limit || aborted) return;
+          if (++nodes > maxNodes) {
+            aborted = true;
+            return;
+          }
+          if (done === empties.length) {
+            solutions++;
+            return;
+          }
+
+          let bestIdx = -1;
+          let bestMask = 0;
+          let bestCount = 10;
+
+          for (let k = done; k < empties.length; k++) {
+            const pos = empties[k];
+            const r = Math.floor(pos / 9);
+            const c = pos % 9;
+            const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+            const avail = (~(rowMask[r] | colMask[c] | boxMask[b])) & 0x3fe;
+            const cnt = popCount(avail);
+            if (cnt === 0) return;
+            if (cnt < bestCount) {
+              bestCount = cnt;
+              bestIdx = k;
+              bestMask = avail;
+              if (cnt === 1) break;
+            }
+          }
+
+          const tmp = empties[done];
+          empties[done] = empties[bestIdx];
+          empties[bestIdx] = tmp;
+
+          const pos = empties[done];
+          const r = Math.floor(pos / 9);
+          const c = pos % 9;
+          const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+
+          let mask = bestMask;
+          while (mask && solutions < limit && !aborted) {
+            const bit = mask & -mask;
+            mask ^= bit;
+            const num = Math.log2(bit) | 0;
+            g[pos] = num;
+            rowMask[r] |= bit;
+            colMask[c] |= bit;
+            boxMask[b] |= bit;
+            backtrack(done + 1);
+            g[pos] = 0;
+            rowMask[r] ^= bit;
+            colMask[c] ^= bit;
+            boxMask[b] ^= bit;
+          }
+
+          empties[bestIdx] = empties[done];
+          empties[done] = tmp;
+        }
+
+        backtrack(0);
+        return aborted ? 2 : solutions;
+      }
+
+      /* ======================================================================
+         產生確定性關卡（180° 對稱成對挖洞 + 進階關卡打散保留數字）
+         ====================================================================== */
+      function generateLevel(level) {
+        const rand = createPRNG((level * 2654435761) ^ 0x9e3779b9);
+        const solution = generateFullBoard(rand);
+        const puzzle = solution.slice();
+        const targetHoles = getTargetHoles(level);
+        const t0 = performance.now();
+        const budgetMs = 150;
+        let holes = 0;
+
+        // 階段一：180° 旋轉對稱挖洞
+        const half = [];
+        for (let i = 0; i < 41; i++) half.push(i);
+        shuffle(half, rand);
+
+        for (const i of half) {
+          if (holes >= targetHoles || performance.now() - t0 > budgetMs) break;
+          const j = 80 - i;
+          if (puzzle[i] === 0) continue;
+
+          if (i === j) {
+            const d = puzzle[i];
+            puzzle[i] = 0;
+            if (countSolutions(puzzle, 2) === 1) holes++;
+            else puzzle[i] = d;
+          } else if (holes + 2 <= targetHoles) {
+            const di = puzzle[i];
+            const dj = puzzle[j];
+            puzzle[i] = 0;
+            puzzle[j] = 0;
+            if (countSolutions(puzzle, 2) === 1) holes += 2;
+            else {
+              puzzle[i] = di;
+              puzzle[j] = dj;
+            }
+          }
+        }
+
+        // 階段二：補挖洞（進階關卡優先挖掉出現頻率較高之數字，避免輕易一次掃完）
+        if (holes < targetHoles && performance.now() - t0 <= budgetMs) {
+          const rest = [];
+          for (let i = 0; i < 81; i++) {
+            if (puzzle[i] !== 0) rest.push(i);
+          }
+
+          if (level >= 4) {
+            const digitCnt = new Int32Array(10);
+            for (let i = 0; i < 81; i++) {
+              if (puzzle[i] !== 0) digitCnt[puzzle[i]]++;
+            }
+            const scored = rest.map((idx) => ({
+              idx,
+              score: digitCnt[puzzle[idx]] + rand() * 0.9
+            }));
+            scored.sort((a, b) => b.score - a.score);
+            for (let k = 0; k < scored.length; k++) rest[k] = scored[k].idx;
+          } else {
+            shuffle(rest, rand);
+          }
+
+          for (const i of rest) {
+            if (holes >= targetHoles || performance.now() - t0 > budgetMs) break;
+            const d = puzzle[i];
+            puzzle[i] = 0;
+            if (countSolutions(puzzle, 2) === 1) holes++;
+            else puzzle[i] = d;
+          }
+        }
+
+        return { puzzle, solution };
+      }
+
+      /* ======================================================================
+         狀態與 localStorage 自動記憶（支援無痛遷移舊版存檔）
+         ====================================================================== */
+      function createFreshState(level) {
+        const gen = generateLevel(level);
+        return {
+          level,
+          givens: gen.puzzle,
+          solution: gen.solution,
+          board: gen.puzzle.slice(),
+          history: [],
+          elapsedSec: 0,
+          completed: false
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function parseSavedObject(raw) {
+        if (!raw) return null;
+        try {
+          const p = JSON.parse(raw);
+          const givens = Array.isArray(p.givens) ? p.givens : (Array.isArray(p.puzzle) ? p.puzzle : null);
+          if (
+            p &&
+            typeof p.level === "number" && p.level >= 1 &&
+            givens && givens.length === 81 &&
+            Array.isArray(p.solution) && p.solution.length === 81 &&
+            Array.isArray(p.board) && p.board.length === 81
+          ) {
+            const elapsedSec = typeof p.elapsedSec === "number"
+              ? p.elapsedSec
+              : (typeof p.elapsedSeconds === "number" ? p.elapsedSeconds : 0);
+
+            // 僅保留合法且非筆記的復原紀錄
+            const rawHistory = Array.isArray(p.history)
+              ? p.history
+              : (Array.isArray(p.undoStack) ? p.undoStack : []);
+            const history = [];
+            for (const item of rawHistory) {
+              if (
+                item &&
+                typeof item.idx === "number" &&
+                item.idx >= 0 && item.idx < 81 &&
+                typeof item.prevVal === "number"
+              ) {
+                history.push({ idx: item.idx, prevVal: item.prevVal });
+              }
+            }
+
+            return {
+              level: p.level,
+              givens,
+              solution: p.solution,
+              board: p.board,
+              history,
+              elapsedSec,
+              completed: Boolean(p.completed)
+            };
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function loadState() {
+        try {
+          const current = parseSavedObject(localStorage.getItem(STORAGE_KEY));
+          if (current) return current;
+
+          for (const key of LEGACY_KEYS) {
+            const migrated = parseSavedObject(localStorage.getItem(key));
+            if (migrated) return migrated;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      /* ======================================================================
+         執行期變數
+         ====================================================================== */
+      let state = null;
+      let selected = null;             // { r, c } | null（只允許選取空格）
+      let lastCell = { r: 4, c: 4 };   // 填對取消選取後，供方向鍵／WASD 接續移動
+      let activeDigit = null;          // 1..9 | null（相關性檢視模式）
+
+      let gameTimerId = null;
+      let deselectDeadline = 0;
+      let deselectRafId = null;
+      let statusTimerId = null;
+      let winTimeoutId = null;
+      let confirmCallback = null;
+
+      /* ======================================================================
+         DOM 參照
+         ====================================================================== */
+      const mLevel = document.getElementById("m-level");
+      const mDiff = document.getElementById("m-diff");
+      const mTimer = document.getElementById("m-timer");
+
+      const dLevel = document.getElementById("d-level");
+      const dDiff = document.getElementById("d-diff");
+      const dTimer = document.getElementById("d-timer");
+
+      const statusBar = document.getElementById("status-bar");
+      const countdownFill = document.getElementById("countdown-fill");
+      const boardEl = document.getElementById("board");
+      const numpadEl = document.getElementById("numpad");
+
+      const btnUndo = document.getElementById("btn-undo");
+      const btnRestart = document.getElementById("btn-restart");
+      const btnResetL1 = document.getElementById("btn-reset-l1");
+
+      const confirmModal = document.getElementById("confirm-modal");
+      const confirmTitle = document.getElementById("confirm-title");
+      const confirmDesc = document.getElementById("confirm-desc");
+      const confirmCancel = document.getElementById("confirm-cancel");
+      const confirmOk = document.getElementById("confirm-ok");
+
+      const winModal = document.getElementById("win-modal");
+      const winTitle = document.getElementById("win-title");
+      const winLevel = document.getElementById("win-level");
+      const winDiff = document.getElementById("win-diff");
+      const winTime = document.getElementById("win-time");
+      const btnNextLevel = document.getElementById("btn-next-level");
+
+      const cellEls = [];
+      const numBtnEls = [];
+
+      function isModalOpen() {
+        return confirmModal.classList.contains("active") || winModal.classList.contains("active");
+      }
+
+      /* ======================================================================
+         建立 9×9 棋盤與 1–9 數字鍵盤 DOM
+         ====================================================================== */
+      function buildDOM() {
+        boardEl.innerHTML = "";
+        cellEls.length = 0;
+
+        for (let idx = 0; idx < 81; idx++) {
+          const r = Math.floor(idx / 9);
+          const c = idx % 9;
+          const br = Math.floor(r / 3);
+          const bc = Math.floor(c / 3);
+
+          const cell = document.createElement("div");
+          cell.className = "cell" + ((br + bc) % 2 === 1 ? " box-alt" : "");
+          cell.setAttribute("role", "gridcell");
+
+          cell.addEventListener("pointerdown", (e) => {
+            if (isModalOpen() || state.completed) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            // 點擊題目預設格：攔截並顯示不可修改，取消選取
+            if (state.givens[idx] !== 0) {
+              selected = null;
+              stopDeselectTimer();
+              showStatusError("題目預設格不可修改");
+              triggerShake(idx);
+              vibrateSubtle();
+              render();
+              return;
+            }
+
+            // 已填入且正確的玩家格：不可再改，直接取消選取
+            if (state.board[idx] !== 0) {
+              selected = null;
+              stopDeselectTimer();
+              render();
+              return;
+            }
+
+            // 再次點擊目前選取的空格：立即取消選取
+            if (selected && selected.r === r && selected.c === c) {
+              selected = null;
+              stopDeselectTimer();
+              render();
+            } else {
+              selectCell(r, c);
+            }
+          });
+
+          boardEl.appendChild(cell);
+          cellEls.push(cell);
+        }
+
+        numpadEl.innerHTML = "";
+        numBtnEls.length = 0;
+        for (let n = 1; n <= 9; n++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "num-btn";
+          btn.textContent = String(n);
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            handleDigitInput(n);
+          });
+          numpadEl.appendChild(btn);
+          numBtnEls.push(btn);
+        }
+      }
+
+      /* ======================================================================
+         固定高度狀態列文字訊息（平時空白安靜）
+         ====================================================================== */
+      function showStatusError(msg) {
+        clearTimeout(statusTimerId);
+        statusBar.textContent = msg;
+        statusTimerId = setTimeout(() => {
+          clearStatus();
+        }, 2400);
+      }
+
+      function clearStatus() {
+        clearTimeout(statusTimerId);
+        statusBar.textContent = "";
+      }
+
+      /* ======================================================================
+         3.0 秒靜音自動取消選取倒數條
+         ====================================================================== */
+      function stopDeselectTimer() {
+        if (deselectRafId !== null) {
+          cancelAnimationFrame(deselectRafId);
+          deselectRafId = null;
+        }
+        deselectDeadline = 0;
+        countdownFill.classList.remove("visible");
+        countdownFill.style.transform = "scaleX(0)";
+      }
+
+      function resetDeselectTimer() {
+        stopDeselectTimer();
+        if (!selected || isModalOpen() || state.completed) return;
+
+        deselectDeadline = performance.now() + AUTO_DESELECT_MS;
+        countdownFill.classList.add("visible");
+        countdownFill.style.transform = "scaleX(1)";
+
+        function tick(now) {
+          if (!selected || isModalOpen() || state.completed) {
+            stopDeselectTimer();
+            return;
+          }
+          const rem = deselectDeadline - now;
+          if (rem <= 0) {
+            stopDeselectTimer();
+            selected = null;
+            render();
+            return;
+          }
+          countdownFill.style.transform = `scaleX(${Math.max(0, Math.min(1, rem / AUTO_DESELECT_MS))})`;
+          deselectRafId = requestAnimationFrame(tick);
+        }
+
+        deselectRafId = requestAnimationFrame(tick);
+      }
+
+      /* ======================================================================
+         輔助函式
+         ====================================================================== */
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function updateTimerUI() {
+        const t = formatTime(state.elapsedSec);
+        mTimer.textContent = t;
+        dTimer.textContent = t;
+      }
+
+      function findConflicts(r, c, d) {
+        let hasRow = false;
+        let hasCol = false;
+        let hasBox = false;
+        const br = Math.floor(r / 3) * 3;
+        const bc = Math.floor(c / 3) * 3;
+
+        for (let i = 0; i < 9; i++) {
+          if (i !== c && state.board[r * 9 + i] === d) hasRow = true;
+          if (i !== r && state.board[i * 9 + c] === d) hasCol = true;
+          const rr = br + Math.floor(i / 3);
+          const cc = bc + (i % 3);
+          if ((rr !== r || cc !== c) && state.board[rr * 9 + cc] === d) hasBox = true;
+        }
+
+        const scopes = [];
+        if (hasRow) scopes.push("同列");
+        if (hasCol) scopes.push("同行");
+        if (hasBox) scopes.push("同宮");
+        return { hasConflict: scopes.length > 0, scopeText: scopes.join("、") };
+      }
+
+      // 僅套用純幾何水平微幅抖動（絕不變更任何顏色）
+      function triggerShake(idx) {
+        const el = cellEls[idx];
+        if (!el) return;
+        el.classList.remove("shake");
+        void el.offsetWidth;
+        el.classList.add("shake");
+        setTimeout(() => el.classList.remove("shake"), 350);
+      }
+
+      function vibrateSubtle() {
+        try {
+          if (typeof navigator !== "undefined" && navigator.vibrate) {
+            navigator.vibrate(30);
+          }
+        } catch (_) {}
+      }
+
+      /* ======================================================================
+         畫面渲染（零格子變色）
+         ====================================================================== */
+      function render() {
+        const lvText = `第 ${state.level} 關`;
+        const diffText = getDifficultyLabel(state.level);
+        mLevel.textContent = lvText;
+        dLevel.textContent = lvText;
+        mDiff.textContent = diffText;
+        dDiff.textContent = diffText;
+        updateTimerUI();
+
+        btnUndo.disabled = state.history.length === 0;
+
+        const isInspect = !selected && activeDigit !== null;
+        const selIdx = selected ? selected.r * 9 + selected.c : -1;
+        const selBox = selected
+          ? Math.floor(selected.r / 3) * 3 + Math.floor(selected.c / 3)
+          : -1;
+
+        for (let i = 0; i < 81; i++) {
+          const el = cellEls[i];
+          const r = Math.floor(i / 9);
+          const c = i % 9;
+          const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+          const val = state.board[i];
+          const isGiven = state.givens[i] !== 0;
+
+          el.classList.toggle("given", isGiven);
+
+          const isSelected = selected !== null && i === selIdx;
+          const isSelPeer =
+            selected !== null &&
+            !isSelected &&
+            (r === selected.r || c === selected.c || b === selBox);
+
+          el.classList.toggle("selected", isSelected);
+          el.classList.toggle("sel-peer", isSelPeer);
+
+          if (val !== 0) {
+            const showRing = isInspect && val === activeDigit;
+            el.innerHTML = `<span class="cell-digit${showRing ? " inspect-ring" : ""}">${val}</span>`;
+          } else {
+            el.textContent = "";
+          }
+        }
+
+        for (let n = 1; n <= 9; n++) {
+          numBtnEls[n - 1].classList.toggle("inspecting", isInspect && activeDigit === n);
+        }
+      }
+
+      /* ======================================================================
+         核心互動規則
+         ====================================================================== */
+      function selectCell(r, c) {
+        activeDigit = null;
+        selected = { r, c };
+        lastCell = { r, c };
+        render();
+        resetDeselectTimer();
+      }
+
+      function handleDigitInput(digit) {
+        if (isModalOpen() || state.completed) return;
+
+        // 無選取空格時：靜音切換「數字相關性檢視模式」（狀態列完全無提示）
+        if (!selected) {
+          activeDigit = activeDigit === digit ? null : digit;
+          render();
+          return;
+        }
+
+        const { r, c } = selected;
+        const idx = r * 9 + c;
+
+        // 預設題目格保護
+        if (state.givens[idx] !== 0) {
+          showStatusError("題目預設格不可修改");
+          triggerShake(idx);
+          vibrateSubtle();
+          resetDeselectTimer();
+          return;
+        }
+
+        // 若已填對不可再改
+        if (state.board[idx] !== 0) {
+          selected = null;
+          stopDeselectTimer();
+          render();
+          return;
+        }
+
+        // 永久開啟：同行／同列／同宮衝突攔截（絕不寫入棋盤與復原紀錄）
+        const conflict = findConflicts(r, c, digit);
+        if (conflict.hasConflict) {
+          showStatusError(`${conflict.scopeText}已有 ${digit}，無法放入`);
+          triggerShake(idx);
+          vibrateSubtle();
+          resetDeselectTimer();
+          return;
+        }
+
+        // 永久開啟：唯一解答案攔截（絕不寫入棋盤與復原紀錄）
+        if (digit !== state.solution[idx]) {
+          showStatusError(`此格答案不是 ${digit}，無法放入`);
+          triggerShake(idx);
+          vibrateSubtle();
+          resetDeselectTimer();
+          return;
+        }
+
+        // 合法正確填入：直接寫入、存入復原紀錄、立刻取消選取、停止 3 秒倒數條、記住 lastCell
+        state.history.push({ idx, prevVal: 0 });
+        if (state.history.length > 200) state.history.shift();
+        state.board[idx] = digit;
+
+        lastCell = { r, c };
+        selected = null;
+        activeDigit = null;
+        stopDeselectTimer();
+        clearStatus();
+        saveState();
+        render();
+
+        if (isBoardComplete()) {
+          handleWin();
+        }
+      }
+
+      function handleUndo() {
+        if (isModalOpen() || state.completed || state.history.length === 0) return;
+        const entry = state.history.pop();
+        state.board[entry.idx] = entry.prevVal;
+        clearStatus();
+        saveState();
+        render();
+        if (selected) resetDeselectTimer();
+      }
+
+      function isBoardComplete() {
+        for (let i = 0; i < 81; i++) {
+          if (state.board[i] === 0 || state.board[i] !== state.solution[i]) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function handleWin() {
+        state.completed = true;
+        selected = null;
+        activeDigit = null;
+        stopDeselectTimer();
+        stopGameTimer();
+        clearStatus();
+        saveState();
+        render();
+
+        clearTimeout(winTimeoutId);
+        winTimeoutId = setTimeout(() => {
+          winTitle.textContent = `第 ${state.level} 關 完成！`;
+          winLevel.textContent = String(state.level);
+          winDiff.textContent = getDifficultyLabel(state.level);
+          winTime.textContent = formatTime(state.elapsedSec);
+          winModal.classList.add("active");
+        }, 180);
+      }
+
+      function restartLevel() {
+        clearTimeout(winTimeoutId);
+        state.board = state.givens.slice();
+        state.history = [];
+        state.elapsedSec = 0;
+        state.completed = false;
+        selected = null;
+        activeDigit = null;
+        stopDeselectTimer();
+        clearStatus();
+        winModal.classList.remove("active");
+        saveState();
+        startGameTimer();
+        render();
+      }
+
+      function goToLevel(level) {
+        clearTimeout(winTimeoutId);
+        state = createFreshState(level);
+        selected = null;
+        activeDigit = null;
+        lastCell = { r: 4, c: 4 };
+        stopDeselectTimer();
+        clearStatus();
+        winModal.classList.remove("active");
+        saveState();
+        startGameTimer();
+        render();
+      }
+
+      /* ======================================================================
+         計時器（分頁隱藏自動暫停，返回繼續）與自訂確認對話框
+         ====================================================================== */
+      function startGameTimer() {
+        stopGameTimer();
+        if (state.completed) return;
+        gameTimerId = setInterval(() => {
+          if (document.visibilityState === "visible" && !isModalOpen() && !state.completed) {
+            state.elapsedSec++;
+            updateTimerUI();
+            if (state.elapsedSec % 5 === 0) saveState();
+          }
+        }, 1000);
+      }
+
+      function stopGameTimer() {
+        if (gameTimerId !== null) {
+          clearInterval(gameTimerId);
+          gameTimerId = null;
+        }
+      }
+
+      function openConfirm(title, desc, okText, onOk) {
+        stopDeselectTimer();
+        confirmTitle.textContent = title;
+        confirmDesc.textContent = desc;
+        confirmOk.textContent = okText;
+        confirmCallback = onOk;
+        confirmModal.classList.add("active");
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.remove("active");
+        confirmCallback = null;
+        if (selected) resetDeselectTimer();
+      }
+
+      /* ======================================================================
+         事件與鍵盤快捷鍵（只保留方向鍵/WASD、1–9、Esc、Ctrl/Cmd+Z）
+         ====================================================================== */
+      function bindEvents() {
+        btnUndo.addEventListener("click", (e) => {
+          e.stopPropagation();
+          handleUndo();
+        });
+
+        btnRestart.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openConfirm(
+            "重來本關",
+            `確定要重新開始第 ${state.level} 關嗎？目前填入的數字與計時將會重置。`,
+            "確定",
+            restartLevel
+          );
+        });
+
+        btnResetL1.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openConfirm(
+            "回第一關",
+            "確定要重置進度並回到第 1 關嗎？",
+            "確定",
+            () => goToLevel(1)
+          );
+        });
+
+        confirmCancel.addEventListener("click", closeConfirm);
+        confirmOk.addEventListener("click", () => {
+          const cb = confirmCallback;
+          confirmModal.classList.remove("active");
+          confirmCallback = null;
+          if (cb) cb();
+        });
+        confirmModal.addEventListener("click", (e) => {
+          if (e.target === confirmModal) closeConfirm();
+        });
+
+        btnNextLevel.addEventListener("click", () => goToLevel(state.level + 1));
+
+        // 點擊棋盤與控制區外空白處：立刻取消選取與相關性檢視
+        document.getElementById("app-shell").addEventListener("pointerdown", (e) => {
+          if (isModalOpen()) return;
+          if (!e.target.closest("#board-frame") && !e.target.closest("#controls-panel")) {
+            if (selected || activeDigit !== null) {
+              selected = null;
+              activeDigit = null;
+              stopDeselectTimer();
+              render();
+            }
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (confirmModal.classList.contains("active")) {
+            if (e.key === "Escape") closeConfirm();
+            return;
+          }
+          if (winModal.classList.contains("active")) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              goToLevel(state.level + 1);
+            }
+            return;
+          }
+
+          const key = e.key;
+          const lower = key.toLowerCase();
+          const mod = e.ctrlKey || e.metaKey;
+
+          // 復原：Ctrl+Z / Cmd+Z（不保留 Ctrl+Shift+Z / Ctrl+Y）
+          if (mod && !e.shiftKey && lower === "z") {
+            e.preventDefault();
+            handleUndo();
+            return;
+          }
+
+          if (key === "Escape") {
+            if (selected || activeDigit !== null) {
+              selected = null;
+              activeDigit = null;
+              stopDeselectTimer();
+              render();
+            }
+            return;
+          }
+
+          // 方向鍵／WASD 移動選取空格
+          let dr = 0;
+          let dc = 0;
+          if (key === "ArrowUp" || lower === "w") dr = -1;
+          else if (key === "ArrowDown" || lower === "s") dr = 1;
+          else if (key === "ArrowLeft" || lower === "a") dc = -1;
+          else if (key === "ArrowRight" || lower === "d") dc = 1;
+
+          if (dr !== 0 || dc !== 0) {
+            e.preventDefault();
+            activeDigit = null;
+            let nr = selected ? (selected.r + dr + 9) % 9 : lastCell.r;
+            let nc = selected ? (selected.c + dc + 9) % 9 : lastCell.c;
+
+            // 若起始格非空格，沿方向尋找下一個空格（最多 81 次防止無窮迴圈）
+            let steps = 0;
+            while (state.board[nr * 9 + nc] !== 0 && steps < 81) {
+              nr = (nr + dr + 9) % 9;
+              nc = (nc + dc + 9) % 9;
+              steps++;
+            }
+
+            if (state.board[nr * 9 + nc] === 0) {
+              selected = { r: nr, c: nc };
+              lastCell = { r: nr, c: nc };
+              render();
+              resetDeselectTimer();
+            }
+            return;
+          }
+
+          if (key >= "1" && key <= "9") {
+            e.preventDefault();
+            handleDigitInput(Number(key));
+          }
+        });
+      }
+
+      /* ======================================================================
+         初始化
+         ====================================================================== */
+      function init() {
+        buildDOM();
+        bindEvents();
+
+        const saved = loadState();
+        state = saved ? saved : createFreshState(1);
+        saveState();
+        render();
+
+        if (state.completed) {
+          winTitle.textContent = `第 ${state.level} 關 完成！`;
+          winLevel.textContent = String(state.level);
+          winDiff.textContent = getDifficultyLabel(state.level);
+          winTime.textContent = formatTime(state.elapsedSec);
+          winModal.classList.add("active");
+        } else {
+          startGameTimer();
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
