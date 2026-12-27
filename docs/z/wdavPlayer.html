@@ -126,9 +126,7 @@
     }
       */ 
     if (window.location.protocol === "https:") {
-      window.location.replace(
-        "http://wdav2.jwint.net" 
-      );
+            setTimeout(function () { window.location.replace("http://wdav2.jwint.net"); }, 5000);
     }
 
     player.addEventListener('loadstart', () => {
