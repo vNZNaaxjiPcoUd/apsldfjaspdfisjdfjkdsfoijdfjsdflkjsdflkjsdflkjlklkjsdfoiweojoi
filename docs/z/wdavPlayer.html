@@ -82,7 +82,7 @@
 <body>
   <div class="player-card">
     <h1>WDAV Radio</h1>
-    <div class="stream-url">http://audio-mp3.ibiblio.org:8000/wdav-112k</div>
+    <div class="stream-url"></div>
 
     <audio id="radioPlayer" controls preload="none">
       <source src="http://audio-mp3.ibiblio.org:8000/wdav-112k" type="audio/mpeg" />
@@ -113,6 +113,16 @@
 
     if (isHttpsPage) {
       statusEl.innerHTML = '<span class="warn">目前為 HTTPS 頁面：瀏覽器可能封鎖 http:// 串流，若無法播放請改用「複製網址」、「下載 .m3u 清單」或「以 HTTP 新視窗開啟」。</span>';
+    }
+
+    if (window.location.protocol === "https:") {
+      window.location.replace(
+        "http://" +
+        window.location.hostname +
+        window.location.pathname +
+        window.location.search +
+        window.location.hash
+      );
     }
 
     player.addEventListener('loadstart', () => {
