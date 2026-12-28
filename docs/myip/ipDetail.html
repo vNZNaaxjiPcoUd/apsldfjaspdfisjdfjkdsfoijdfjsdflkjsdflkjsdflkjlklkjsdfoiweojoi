@@ -2,7 +2,41 @@
 <html lang=""en-US"">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style> * { color: #787878; background: #010101; font-size:26px} 
+    <style> 
+    /* 保留你原本的全域設定 */
+    * {
+      color: #787878;
+      background: #010101;
+      font-size: 26px;
+    }
+
+    /* H1 水平置中與外框樣式 */
+    h1 {
+      display: table;              /* 讓寬度貼合文字內容 */
+      margin: 40px auto;           /* 水平置中，上下留白 40px */
+      text-align: center;
+      padding: 12px 28px;
+      
+      /* 覆蓋原本的純黑背景，改為深底可愛的柔綠背景色塊 */
+      background-color: #182b1d;   /* 深柔綠底色，融入黑底不刺眼 */
+      border: 3px dashed #98fb98;  /* 可愛的淡綠色虛線邊框 */
+      border-radius: 30px;         /* 圓潤膠囊造型 */
+      box-shadow: 0 5px 0 #2e4d36; /* 微立體可愛陰影 */
+      font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Microsoft JhengHei", sans-serif;
+    }
+
+    /* 關鍵：因為 * 也會影響 label，這裡要同步覆蓋顏色與背景 */
+    h1 #ipI {
+      color: #a8f0c6;              /* 柔和可愛的淡薄荷綠文字 */
+      background: transparent;     /* 背景設為透明，才能露出 h1 的圓角底色 */
+      letter-spacing: 2px;
+      font-size: 28px;             /* 可視需求微調標題字級 */
+    }
+
+    /* 測試用：當 label 沒有文字時的預設顯示 */
+    #ipI:empty::before {
+      content: "可愛標題在這裡 ✨";
+    }
 
     .actions {
       display: grid;
@@ -15,7 +49,7 @@
     <title>myip</title>
 </head>
 <body onload="upPage0()">
-    <h2><label id="ipI"></label></h2>
+    <h1><label id="ipI"></label></h1>
     <div class="actions">
         <div>
             <ul>
