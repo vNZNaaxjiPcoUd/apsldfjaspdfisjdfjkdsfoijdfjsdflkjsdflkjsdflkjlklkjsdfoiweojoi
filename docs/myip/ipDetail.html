@@ -2,33 +2,48 @@
 <html lang=""en-US"">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style> * { color: #787878; background: #010101; font-size:26px} </style>
+    <style> * { color: #787878; background: #010101; font-size:26px} 
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+
+    </style>
     <title>myip</title>
 </head>
 <body onload="upPage0()">
-  <h2><label id="ipI"></label></h2>
-  <p><label id="moreD" style="color:white"></label></p>
-<ul>
-    <li><a href="https://ip-api.com/#IPAA" target="_blank">Geo information by ip-api</a></li>
-    <li><a href="https://browserleaks.com/ip" target="_blank">Detail information by browserleaks.com</a></li>
-    <li><a href="https://myip.puprwp.workers.dev/" target="_blank">Pure IP by cloudflare</a></li>
-    <li><a href="https://ipinfo.io/ip" target="_blank">Pure IP by ipinfo.io</a></li>
-    <li><a href="https://api.ipify.org/" target="_blank">Pure IP by ipify.org</a></li>
-    <li><a href="https://myip.com.tw" target="_blank">myip.tw</a></li>
-    <li><a href="https://myip.com" target="_blank">myip.com</a></li>
-    <li><a href="https://dns.google.com/" target="_blank">nslookup by google</a></li>
-    <li><a href="https://test-ipv6.com/" target="_blank">IPv6 check</a></li>
-    <li><a href="https://lookup.icann.org/en" target="_blank">whois by ICANN</a></li>
-    <li><a href="https://dnschecker.org/port-scanner.php" target="_blank">Port scanner by dnschecker.org</a></li>
-    <li><a href="https://www.speedtest.net/" target="_blank">Speed Test</a></li>
-    <li><a href="https://mxtoolbox.com/DKIM.aspx" target="_blank">MX of Email Check</a></li>
-    <li><a href="https://hackertarget.com/firewall-test/" target="_blank">firewall check</a></li>
-    <li><a href="https://en.greatfire.org/analyzer" target="_blank">GFW test</a></li>
-    <li><a href="https://www.meter.net/ping-test/" target="_blank">Ping</a></li>
-    <li><a href="https://dnschecker.org/online-traceroute.php" target="_blank">Traceroute</a></li>
-    <li><a href="https://ip-api.com/" target="_blank">ip-api</a></li>
-    <li><code>curl https://api.ipify.org/</code></li>
-</ul>
+    <h2><label id="ipI"></label></h2>
+    <div class="actions">
+        <div>
+            <ul>
+                <li><a href="https://ip-api.com/#IPAA" target="_blank">Geo information by ip-api</a></li>
+                <li><a href="https://browserleaks.com/ip" target="_blank">Detail information by browserleaks.com</a></li>
+                <li><a href="https://myip.puprwp.workers.dev/" target="_blank">Pure IP by cloudflare</a></li>
+                <li><a href="https://ipinfo.io/ip" target="_blank">Pure IP by ipinfo.io</a></li>
+                <li><a href="https://api.ipify.org/" target="_blank">Pure IP by ipify.org</a></li>
+                <li><a href="https://myip.com.tw" target="_blank">myip.tw</a></li>
+                <li><a href="https://myip.com" target="_blank">myip.com</a></li>
+                <li><a href="https://dns.google.com/" target="_blank">nslookup by google</a></li>
+                <li><a href="https://test-ipv6.com/" target="_blank">IPv6 check</a></li>
+                <li><a href="https://lookup.icann.org/en" target="_blank">whois by ICANN</a></li>
+                <li><a href="https://dnschecker.org/port-scanner.php" target="_blank">Port scanner by dnschecker.org</a></li>
+                <li><a href="https://www.speedtest.net/" target="_blank">Speed Test</a></li>
+                <li><a href="https://mxtoolbox.com/DKIM.aspx" target="_blank">MX of Email Check</a></li>
+                <li><a href="https://hackertarget.com/firewall-test/" target="_blank">firewall check</a></li>
+                <li><a href="https://en.greatfire.org/analyzer" target="_blank">GFW test</a></li>
+                <li><a href="https://www.meter.net/ping-test/" target="_blank">Ping</a></li>
+                <li><a href="https://dnschecker.org/online-traceroute.php" target="_blank">Traceroute</a></li>
+                <li><a href="https://ip-api.com/" target="_blank">ip-api</a></li>
+                <li><code>curl https://api.ipify.org/</code></li>
+            </ul>
+        </div>
+        <div>
+            <p><label id="moreD" style="color:white"></label></p>
+        </div>
+    </div>
 <script defer>
 
 async function Iip() {     
