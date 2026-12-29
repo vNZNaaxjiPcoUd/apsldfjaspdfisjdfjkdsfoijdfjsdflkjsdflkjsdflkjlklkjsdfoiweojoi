@@ -1,0 +1,3183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeLite 程式編輯器</title>
+<style>
+/* ===== 主題變數 (VS Code Dark+ / Light) ===== */
+:root {
+  --bg-app: #1e1e1e;
+  --bg-sidebar: #252526;
+  --bg-toolbar: #323233;
+  --bg-tabs: #252526;
+  --bg-tab-active: #1e1e1e;
+  --bg-tab-hover: #2d2d30;
+  --bg-input: #3c3c3c;
+  --bg-hover: #2a2d2e;
+  --bg-selected: #094771;
+  --bg-statusbar: #007acc;
+  --bg-modal: #252526;
+  --bg-gutter: #1e1e1e;
+  --bg-active-line: rgba(255, 255, 255, 0.045);
+  --bg-match: rgba(234, 179, 8, 0.30);
+  --bg-match-active: rgba(249, 115, 22, 0.60);
+  --border: #3c3c3c;
+  --border-subtle: #2d2d30;
+  --text: #d4d4d4;
+  --text-muted: #969696;
+  --text-bright: #ffffff;
+  --accent: #007acc;
+  --accent-hover: #1f8ad2;
+  --danger: #e51400;
+  --danger-hover: #c51100;
+  --warn: #cca700;
+  --success: #4ec9b0;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --radius: 6px;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* 語法標示色盤 (Dark+) */
+  --tok-comment: #6a9955;
+  --tok-string: #ce9178;
+  --tok-number: #b5cea8;
+  --tok-keyword: #569cd6;
+  --tok-control: #c586c0;
+  --tok-func: #dcdcaa;
+  --tok-type: #4ec9b0;
+  --tok-prop: #9cdcfe;
+  --tok-tag: #569cd6;
+  --tok-attr: #9cdcfe;
+  --tok-op: #d4d4d4;
+  --tok-meta: #d7ba7d;
+  --tok-heading: #569cd6;
+  --tok-link: #4ec9b0;
+}
+
+[data-theme="light"] {
+  --bg-app: #ffffff;
+  --bg-sidebar: #f3f3f3;
+  --bg-toolbar: #ececec;
+  --bg-tabs: #f3f3f3;
+  --bg-tab-active: #ffffff;
+  --bg-tab-hover: #e8e8e8;
+  --bg-input: #ffffff;
+  --bg-hover: #e4e6f1;
+  --bg-selected: #cfe8ff;
+  --bg-statusbar: #007acc;
+  --bg-modal: #ffffff;
+  --bg-gutter: #f8f8f8;
+  --bg-active-line: rgba(0, 122, 204, 0.06);
+  --bg-match: rgba(250, 204, 21, 0.42);
+  --bg-match-active: rgba(249, 115, 22, 0.52);
+  --border: #d4d4d4;
+  --border-subtle: #e5e5e5;
+  --text: #24292e;
+  --text-muted: #6a737d;
+  --text-bright: #000000;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  /* 語法標示色盤 (Light+) */
+  --tok-comment: #008000;
+  --tok-string: #a31515;
+  --tok-number: #098658;
+  --tok-keyword: #0000ff;
+  --tok-control: #af00db;
+  --tok-func: #795e26;
+  --tok-type: #267f99;
+  --tok-prop: #001080;
+  --tok-tag: #800000;
+  --tok-attr: #e50000;
+  --tok-op: #24292e;
+  --tok-meta: #795e26;
+  --tok-heading: #0000ff;
+  --tok-link: #267f99;
+}
+
+/* ===== 基礎重置 ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  font-family: var(--font-ui); font-size: 13px; color: var(--text);
+  background: var(--bg-app); -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; padding: 0; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+svg { display: block; flex-shrink: 0; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.55); background-clip: content-box; }
+
+/* ===== 整體版面 ===== */
+.app { display: flex; flex-direction: column; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; }
+
+/* 頂部工具列 */
+.toolbar {
+  height: 40px; background: var(--bg-toolbar); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 8px; gap: 4px; flex-shrink: 0; overflow-x: auto; overflow-y: hidden;
+}
+.brand {
+  display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;
+  color: var(--text-bright); padding: 0 8px 0 4px; margin-right: 4px; white-space: nowrap;
+}
+.brand-badge {
+  width: 22px; height: 22px; border-radius: 5px; background: var(--accent);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+}
+.tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+.tb-btn {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px;
+  border-radius: 5px; color: var(--text); white-space: nowrap; font-size: 12px; transition: background 0.12s;
+}
+.tb-btn:hover { background: var(--bg-hover); color: var(--text-bright); }
+.tb-btn.active { background: var(--bg-selected); color: var(--text-bright); }
+.tb-btn.icon-only { width: 28px; padding: 0; justify-content: center; }
+.tb-spacer { flex: 1; min-width: 8px; }
+@media (max-width: 820px) {
+  .tb-label { display: none; }
+  .brand-text { display: none; }
+}
+
+/* 中央工作區 */
+.workspace { display: flex; flex: 1; min-height: 0; position: relative; overflow: hidden; }
+
+/* 左側活動列 + 側邊欄 */
+.sidebar-wrap {
+  display: flex; flex-shrink: 0; height: 100%; background: var(--bg-sidebar);
+  border-right: 1px solid var(--border); position: relative; z-index: 20;
+}
+.sidebar-wrap.collapsed { display: none; }
+.sidebar {
+  width: 260px; min-width: 180px; max-width: 520px; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sidebar-tabs {
+  display: flex; height: 34px; border-bottom: 1px solid var(--border); background: var(--bg-tabs); flex-shrink: 0;
+}
+.sb-tab {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 11px; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent;
+  transition: color 0.12s, background 0.12s;
+}
+.sb-tab:hover { color: var(--text-bright); background: var(--bg-tab-hover); }
+.sb-tab.active { color: var(--text-bright); border-bottom-color: var(--accent); background: var(--bg-sidebar); }
+.sb-pane { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+.sb-pane.active { display: flex; }
+
+.resizer {
+  width: 4px; cursor: col-resize; background: transparent; flex-shrink: 0; z-index: 25;
+  transition: background 0.15s;
+}
+.resizer:hover, .resizer.dragging { background: var(--accent); }
+
+/* 側邊欄控制列 */
+.sb-filter-wrap { padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+.sb-input {
+  width: 100%; height: 26px; padding: 0 8px; border-radius: 4px;
+  background: var(--bg-input); border: 1px solid var(--border); color: var(--text-bright); outline: none; font-size: 12px;
+}
+.sb-input:focus { border-color: var(--accent); }
+.sb-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 20px; }
+
+/* 檔案區段 */
+.tree-section { border-bottom: 1px solid var(--border-subtle); }
+.tree-section.drop-over { outline: 2px dashed var(--accent); outline-offset: -2px; background: rgba(0,122,204,0.08); }
+.tree-sec-header {
+  display: flex; align-items: center; justify-content: space-between; padding: 6px 8px;
+  font-size: 11px; font-weight: 700; color: var(--text); background: rgba(128,128,128,0.07);
+  cursor: pointer; user-select: none;
+}
+.tree-sec-title { display: flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-sec-meta { font-size: 10px; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+.tree-sec-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.mini-btn {
+  width: 22px; height: 22px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-muted); transition: background 0.1s, color 0.1s;
+}
+.mini-btn:hover { background: var(--bg-hover); color: var(--text-bright); }
+.tree-empty { padding: 10px 12px; font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+
+/* 樹狀節點 */
+.tree-row {
+  display: flex; align-items: center; height: 24px; padding-right: 6px;
+  cursor: pointer; user-select: none; font-size: 12.5px; color: var(--text); position: relative;
+}
+.tree-row:hover { background: var(--bg-hover); }
+.tree-row.active { background: var(--bg-selected); color: var(--text-bright); }
+.tree-row .tr-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 4px; }
+.tree-row .tr-dirty { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); margin-right: 4px; flex-shrink: 0; }
+.tree-row .tr-actions { display: none; align-items: center; gap: 1px; }
+.tree-row:hover .tr-actions { display: flex; }
+.tree-row .tr-ext-badge { font-size: 10px; color: var(--text-muted); margin-left: 4px; }
+.tr-chev { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); transition: transform 0.12s; }
+.tr-chev.open { transform: rotate(90deg); }
+
+/* TAG 面板 */
+.tag-group-title {
+  padding: 6px 10px; font-size: 11px; font-weight: 700; color: var(--text-muted);
+  background: rgba(128,128,128,0.06); border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.tag-item {
+  display: flex; align-items: center; gap: 6px; padding: 5px 10px; cursor: pointer;
+  border-bottom: 1px solid var(--border-subtle); font-size: 12px;
+}
+.tag-item:hover { background: var(--bg-hover); }
+.tag-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.tag-dot.blue { background: #3b82f6; }
+.tag-dot.amber { background: #f59e0b; }
+.tag-dot.red { background: #ef4444; }
+.tag-dot.green { background: #10b981; }
+.tag-info { flex: 1; min-width: 0; }
+.tag-label { font-weight: 600; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag-sub { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); }
+.tag-item-actions { display: none; gap: 2px; }
+.tag-item:hover .tag-item-actions { display: flex; }
+
+/* 跨檔搜尋面板 */
+.search-panel-top { padding: 8px; border-bottom: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.search-opts-row { display: flex; align-items: center; gap: 4px; }
+.opt-chip {
+  height: 24px; min-width: 26px; padding: 0 6px; border-radius: 4px; font-size: 11px;
+  font-family: var(--font-mono); border: 1px solid var(--border); color: var(--text-muted);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.opt-chip:hover { color: var(--text-bright); background: var(--bg-hover); }
+.opt-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.search-file-group { border-bottom: 1px solid var(--border-subtle); }
+.search-file-hdr {
+  padding: 5px 8px; font-size: 11.5px; font-weight: 600; color: var(--text-bright);
+  background: rgba(128,128,128,0.06); display: flex; justify-content: space-between;
+}
+.search-hit {
+  padding: 4px 10px; font-size: 11.5px; cursor: pointer; display: flex; gap: 6px;
+  font-family: var(--font-mono); color: var(--text);
+}
+.search-hit:hover { background: var(--bg-hover); }
+.search-hit-ln { color: var(--text-muted); flex-shrink: 0; min-width: 26px; text-align: right; }
+.search-hit-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-hit-txt mark { background: var(--bg-match-active); color: var(--text-bright); border-radius: 2px; padding: 0 1px; }
+
+/* 主編輯區 */
+.main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; position: relative; }
+
+/* 分頁列 */
+.tabbar {
+  height: 34px; background: var(--bg-tabs); border-bottom: 1px solid var(--border);
+  display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; flex-shrink: 0;
+}
+.tabbar::-webkit-scrollbar { height: 4px; }
+.tab-item {
+  display: flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; min-width: 90px; max-width: 200px;
+  background: var(--bg-tabs); border-right: 1px solid var(--border-subtle); border-top: 2px solid transparent;
+  cursor: pointer; font-size: 12px; color: var(--text-muted); flex-shrink: 0; user-select: none;
+}
+.tab-item:hover { background: var(--bg-tab-hover); color: var(--text); }
+.tab-item.active { background: var(--bg-tab-active); color: var(--text-bright); border-top-color: var(--accent); }
+.tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
+.tab-close {
+  width: 18px; height: 18px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-muted); flex-shrink: 0;
+}
+.tab-close:hover { background: rgba(128,128,128,0.28); color: var(--text-bright); }
+
+/* 編輯器 + 預覽容器 */
+.editor-split { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; }
+.editor-shell {
+  flex: 1; display: flex; position: relative; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--bg-app);
+}
+.editor-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--text-muted); gap: 12px; padding: 24px; text-align: center;
+}
+.editor-empty h2 { margin: 0; font-size: 18px; color: var(--text-bright); font-weight: 600; }
+.editor-empty p { margin: 0; max-width: 380px; line-height: 1.6; }
+
+/* 浮動搜尋與替換列 */
+.find-bar {
+  position: absolute; top: 8px; right: 18px; z-index: 40;
+  background: var(--bg-modal); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 8px; display: none; flex-direction: column; gap: 6px;
+  width: min(410px, calc(100% - 28px));
+}
+.find-bar.open { display: flex; }
+.find-row { display: flex; align-items: center; gap: 4px; }
+.find-input {
+  flex: 1; height: 26px; padding: 0 8px; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text-bright); font-family: var(--font-mono); font-size: 12px; outline: none; min-width: 0;
+}
+.find-input:focus { border-color: var(--accent); }
+.find-input.invalid { border-color: var(--danger); }
+.find-count { font-size: 11px; color: var(--text-muted); min-width: 50px; text-align: center; font-family: var(--font-mono); }
+.find-btn {
+  height: 26px; padding: 0 8px; border-radius: 4px; background: var(--bg-hover); border: 1px solid var(--border);
+  font-size: 11.5px; color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
+}
+.find-btn:hover { background: var(--bg-selected); color: var(--text-bright); border-color: var(--accent); }
+.find-error { font-size: 11px; color: #f87171; padding-left: 2px; }
+
+/* 核心疊層編輯器 (行號 + Highlight Pre + 透明 Textarea) */
+.code-container {
+  flex: 1; display: flex; width: 100%; height: 100%; overflow: hidden; position: relative;
+  --ed-font-size: 14px; --ed-line-height: 22px; --ed-pad-y: 12px; --ed-pad-x: 14px;
+}
+.gutter {
+  width: 58px; flex-shrink: 0; background: var(--bg-gutter); border-right: 1px solid var(--border-subtle);
+  overflow: hidden; user-select: none; position: relative; padding: var(--ed-pad-y) 0;
+  font-family: var(--font-mono); font-size: var(--ed-font-size); line-height: var(--ed-line-height);
+}
+.gutter-inner { will-change: transform; }
+.g-line {
+  height: var(--ed-line-height); display: flex; align-items: flex-start; justify-content: flex-end;
+  padding-right: 10px; padding-left: 4px; color: var(--text-muted); cursor: pointer; position: relative;
+  font-size: calc(var(--ed-font-size) - 1px);
+}
+.g-line:hover { color: var(--text-bright); background: rgba(128,128,128,0.12); }
+.g-line.active { color: var(--text-bright); font-weight: 600; }
+.g-tag-dot {
+  position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.g-tag-dot.blue { background: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.28); }
+.g-tag-dot.amber { background: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.28); }
+.g-tag-dot.red { background: #ef4444; box-shadow: 0 0 0 2px rgba(239,68,68,0.28); }
+.g-tag-dot.green { background: #10b981; box-shadow: 0 0 0 2px rgba(16,185,129,0.28); }
+
+.code-stage { flex: 1; position: relative; overflow: hidden; min-width: 0; }
+.code-active-bar {
+  position: absolute; left: 0; right: 0; height: var(--ed-line-height);
+  background: var(--bg-active-line); pointer-events: none; z-index: 1;
+}
+.code-tag-bars { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.tag-line-bg { position: absolute; left: 0; right: 0; height: var(--ed-line-height); }
+.tag-line-bg.blue { background: rgba(59,130,246,0.10); }
+.tag-line-bg.amber { background: rgba(245,158,11,0.11); }
+.tag-line-bg.red { background: rgba(239,68,68,0.11); }
+.tag-line-bg.green { background: rgba(16,185,129,0.10); }
+
+@keyframes lineFlash {
+  0% { background: rgba(0, 122, 204, 0.45); }
+  100% { background: transparent; }
+}
+.flash-line {
+  position: absolute; left: 0; right: 0; height: var(--ed-line-height);
+  pointer-events: none; z-index: 2; animation: lineFlash 0.9s ease-out forwards;
+}
+
+/* 像素級對齊的 pre/code 與 textarea */
+.code-highlight, .code-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  padding: var(--ed-pad-y) var(--ed-pad-x); border: 0; box-sizing: border-box;
+  font-family: var(--font-mono); font-size: var(--ed-font-size); line-height: var(--ed-line-height);
+  letter-spacing: 0px; font-variant-ligatures: none; tab-size: 4; -moz-tab-size: 4;
+  white-space: pre; overflow-wrap: normal; word-break: normal;
+  overflow: auto;
+}
+.code-container.wrap .code-highlight,
+.code-container.wrap .code-input {
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
+}
+.code-highlight {
+  z-index: 2; pointer-events: none; color: var(--text); background: transparent;
+  overflow: hidden;
+}
+.code-highlight code {
+  font-family: inherit; font-size: inherit; line-height: inherit;
+  letter-spacing: inherit; tab-size: inherit; -moz-tab-size: inherit;
+  display: block; padding: 0; margin: 0;
+}
+.code-input {
+  z-index: 3; color: transparent; caret-color: var(--text-bright); background: transparent;
+  outline: none; resize: none; -webkit-text-fill-color: transparent;
+}
+.code-input::selection { background: rgba(38, 79, 120, 0.55); }
+[data-theme="light"] .code-input::selection { background: rgba(173, 214, 255, 0.65); }
+
+/* 語法 Token 類別 */
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+.tok-string { color: var(--tok-string); }
+.tok-number { color: var(--tok-number); }
+.tok-keyword { color: var(--tok-keyword); }
+.tok-control { color: var(--tok-control); }
+.tok-func { color: var(--tok-func); }
+.tok-type { color: var(--tok-type); }
+.tok-prop { color: var(--tok-prop); }
+.tok-tag { color: var(--tok-tag); }
+.tok-attr { color: var(--tok-attr); }
+.tok-meta { color: var(--tok-meta); }
+.tok-heading { color: var(--tok-heading); font-weight: 700; }
+.tok-link { color: var(--tok-link); text-decoration: underline; }
+.hl-match { background: var(--bg-match); border-radius: 2px; }
+.hl-match-active { background: var(--bg-match-active); border-radius: 2px; outline: 1px solid rgba(251,146,60,0.9); }
+
+/* 預覽面板 */
+.preview-pane {
+  width: 46%; min-width: 240px; border-left: 1px solid var(--border);
+  display: none; flex-direction: column; background: #fff; color: #222;
+}
+.preview-pane.open { display: flex; }
+.preview-hdr {
+  height: 32px; background: var(--bg-toolbar); color: var(--text); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 12px; font-weight: 600;
+}
+.preview-iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.preview-md {
+  flex: 1; overflow: auto; padding: 20px 24px; line-height: 1.7; font-size: 14px;
+  font-family: var(--font-ui); background: var(--bg-app); color: var(--text);
+}
+.preview-md h1, .preview-md h2, .preview-md h3 { margin: 1.1em 0 0.5em; color: var(--text-bright); border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.25em; }
+.preview-md code { font-family: var(--font-mono); background: rgba(128,128,128,0.18); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+.preview-md pre { background: rgba(0,0,0,0.28); padding: 12px; border-radius: 6px; overflow-x: auto; }
+[data-theme="light"] .preview-md pre { background: #f3f4f6; }
+.preview-md blockquote { margin: 0.8em 0; padding: 4px 12px; border-left: 3px solid var(--accent); color: var(--text-muted); }
+.preview-md ul { padding-left: 22px; }
+.preview-md a { color: var(--accent); }
+
+/* 狀態列 */
+.statusbar {
+  height: 24px; background: var(--bg-statusbar); color: #fff; font-size: 11.5px;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 10px; flex-shrink: 0;
+  overflow: hidden; white-space: nowrap;
+}
+.sb-left, .sb-right { display: flex; align-items: center; gap: 10px; }
+.st-item { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; height: 24px; }
+.st-btn { cursor: pointer; }
+.st-btn:hover { background: rgba(255,255,255,0.16); }
+.st-select {
+  background: transparent; color: #fff; border: 0; outline: none; font-size: 11.5px; cursor: pointer;
+}
+.st-select option { color: #222; background: #fff; }
+.st-badge {
+  background: rgba(255,255,255,0.2); border-radius: 3px; padding: 1px 6px; font-size: 10.5px; font-weight: 600;
+}
+
+/* Modal 對話框 */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100;
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--bg-modal); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: var(--shadow); width: min(500px, 100%); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-hdr {
+  padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+  font-weight: 700; font-size: 14px; color: var(--text-bright);
+}
+.modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.modal-ftr {
+  padding: 10px 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+}
+.btn {
+  height: 30px; padding: 0 12px; border-radius: 5px; font-size: 12.5px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.12s;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--bg-hover); color: var(--text-bright); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--bg-selected); border-color: var(--accent); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger-hover); }
+
+.backup-card {
+  border: 1px solid var(--border); border-radius: 6px; padding: 12px; background: rgba(128,128,128,0.05);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.backup-card h4 { margin: 0; font-size: 13px; color: var(--text-bright); }
+.backup-card p { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-picker { display: flex; gap: 8px; align-items: center; }
+.color-swatch {
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;
+}
+.color-swatch.active { border-color: var(--text-bright); transform: scale(1.12); }
+
+/* Toast 通知 */
+.toast-container {
+  position: fixed; right: 16px; bottom: 34px; z-index: 200;
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+  background: var(--bg-modal); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  color: var(--text-bright); padding: 9px 14px; border-radius: 6px; box-shadow: var(--shadow);
+  font-size: 12.5px; max-width: 340px; pointer-events: auto; animation: toastIn 0.18s ease-out;
+}
+.toast.warn { border-left-color: var(--warn); }
+.toast.error { border-left-color: var(--danger); }
+.toast.success { border-left-color: var(--success); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.hidden { display: none !important; }
+@media (max-width: 680px) {
+  .sidebar-wrap { position: absolute; left: 0; top: 0; bottom: 0; z-index: 50; box-shadow: var(--shadow); }
+  .preview-pane { position: absolute; inset: 0; width: 100%; z-index: 35; border-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- 頂部工具列 -->
+  <header class="toolbar">
+    <button class="tb-btn icon-only" id="btnToggleSidebar" title="切換側邊欄 (Ctrl+B)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </div>
+      <span class="brand-text">CodeLite 程式編輯器</span>
+    </div>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="btnNewFile" title="在瀏覽器內部新增檔案">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span class="tb-label">新檔</span>
+    </button>
+    <button class="tb-btn" id="btnOpenLocal" title="開啟本地單檔/多檔">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+      <span class="tb-label">開啟檔案</span>
+    </button>
+    <button class="tb-btn" id="btnMountDir" title="掛載本地目錄 (自動列出目錄/檔案)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span class="tb-label">掛載目錄</span>
+    </button>
+    <button class="tb-btn" id="btnSave" title="儲存目前檔案 (Ctrl+S)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span class="tb-label">儲存</span>
+    </button>
+    <button class="tb-btn" id="btnSaveAll" title="全部儲存 (Ctrl+Shift+S)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3H5a2 2 0 0 0-2 2v12"/><path d="M21 7v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
+      <span class="tb-label">全存</span>
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn icon-only" id="btnUndo" title="復原 (Ctrl+Z)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+    </button>
+    <button class="tb-btn icon-only" id="btnRedo" title="重做 (Ctrl+Y)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+    </button>
+    <button class="tb-btn icon-only" id="btnFind" title="搜尋 / 替換 (Ctrl+F / Ctrl+H)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </button>
+    <button class="tb-btn" id="btnToggleTag" title="標記/取消目前行 TAG (Ctrl+M)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+      <span class="tb-label">標 TAG</span>
+    </button>
+    <button class="tb-btn icon-only" id="btnPrevTag" title="跳到上一個 TAG (Shift+F2)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button class="tb-btn icon-only" id="btnNextTag" title="跳到下一個 TAG (F2)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button class="tb-btn icon-only" id="btnFormatJson" title="格式化 / 壓縮 JSON">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>
+    </button>
+    <button class="tb-btn icon-only" id="btnWrap" title="切換自動換行 (Alt+Z)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>
+    </button>
+    <button class="tb-btn icon-only" id="btnFontDec" title="縮小字體">A-</button>
+    <button class="tb-btn icon-only" id="btnFontInc" title="放大字體">A+</button>
+    <div class="tb-spacer"></div>
+    <button class="tb-btn" id="btnPreview" title="即時預覽 HTML / Markdown">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span class="tb-label">預覽</span>
+    </button>
+    <button class="tb-btn" id="btnBackup" title="瀏覽器保存匯出 / 匯入 / 備份">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span class="tb-label">匯出/匯入</span>
+    </button>
+    <button class="tb-btn icon-only" id="btnTheme" title="切換深色 / 淺色主題">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+    <button class="tb-btn icon-only" id="btnFullscreen" title="切換全螢幕編輯">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+    </button>
+  </header>
+
+  <!-- 中央工作區 -->
+  <div class="workspace">
+    <!-- 左側邊欄 -->
+    <div class="sidebar-wrap" id="sidebarWrap">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-tabs">
+          <button class="sb-tab active" data-tab="explorer">檔案</button>
+          <button class="sb-tab" data-tab="tags">TAG</button>
+          <button class="sb-tab" data-tab="search">搜尋</button>
+        </div>
+
+        <!-- 檔案總管 -->
+        <div class="sb-pane active" id="pane-explorer">
+          <div class="sb-filter-wrap">
+            <input type="text" class="sb-input" id="fileFilterInput" placeholder="篩選檔名或路徑...">
+          </div>
+          <div class="sb-scroll" id="explorerScroll">
+            <!-- 瀏覽器內部保存 -->
+            <div class="tree-section" id="browserSection">
+              <div class="tree-sec-header" id="browserSecHdr">
+                <div class="tree-sec-title">
+                  <span>瀏覽器內部保存</span>
+                  <span class="tree-sec-meta" id="browserMeta">0 檔</span>
+                </div>
+                <div class="tree-sec-actions">
+                  <button class="mini-btn" id="btnBrowserNewFile" title="新增檔案">+</button>
+                  <button class="mini-btn" id="btnBrowserNewFolder" title="新增資料夾">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="browserTree"></div>
+            </div>
+
+            <!-- 本地目錄掛載 -->
+            <div class="tree-section" id="localSection">
+              <div class="tree-sec-header" id="localSecHdr">
+                <div class="tree-sec-title">
+                  <span id="localTitle">本地目錄掛載</span>
+                  <span class="tree-sec-meta" id="localMeta">未掛載</span>
+                </div>
+                <div class="tree-sec-actions">
+                  <button class="mini-btn" id="btnLocalRefresh" title="重新掃描目錄">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  </button>
+                  <button class="mini-btn" id="btnLocalMountQuick" title="掛載本地目錄">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  </button>
+                  <button class="mini-btn hidden" id="btnLocalDisconnect" title="中斷掛載">×</button>
+                </div>
+              </div>
+              <div id="localTree">
+                <div class="tree-empty">點擊上方「掛載目錄」可自動列出本地資料夾與檔案，或直接拖曳檔案至此區匯入瀏覽器保存。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAG 與大綱面板 -->
+        <div class="sb-pane" id="pane-tags">
+          <div class="sb-scroll" id="tagsPanelContent"></div>
+        </div>
+
+        <!-- 跨檔案搜尋面板 -->
+        <div class="sb-pane" id="pane-search">
+          <div class="search-panel-top">
+            <input type="text" class="sb-input" id="globalSearchInput" placeholder="跨檔案搜尋關鍵字...">
+            <div class="search-opts-row">
+              <button class="opt-chip" id="gsCase" title="區分大小寫">Aa</button>
+              <button class="opt-chip" id="gsWord" title="全字拼寫須相符">\b</button>
+              <button class="opt-chip" id="gsRegex" title="使用正規表示式">.*</button>
+              <button class="btn btn-primary" style="height:24px;font-size:11px;margin-left:auto;" id="gsRunBtn">搜尋</button>
+            </div>
+          </div>
+          <div class="sb-scroll" id="globalSearchResults">
+            <div class="tree-empty">輸入關鍵字後按 Enter 或點擊「搜尋」，即可搜尋所有瀏覽器保存與已載入的本地檔案。</div>
+          </div>
+        </div>
+      </aside>
+      <div class="resizer" id="sidebarResizer"></div>
+    </div>
+
+    <!-- 主編輯區 -->
+    <main class="main-area">
+      <div class="tabbar" id="tabbar"></div>
+
+      <div class="editor-split">
+        <div class="editor-shell" id="editorShell">
+          <!-- 浮動搜尋與替換列 -->
+          <div class="find-bar" id="findBar">
+            <div class="find-row">
+              <input type="text" class="find-input" id="findInput" placeholder="搜尋 (Enter 下一個 / Shift+Enter 上一個)">
+              <button class="opt-chip" id="findCase" title="區分大小寫">Aa</button>
+              <button class="opt-chip" id="findWord" title="全字相符">\b</button>
+              <button class="opt-chip" id="findRegex" title="正規表示式">.*</button>
+              <span class="find-count" id="findCount">0 / 0</span>
+              <button class="mini-btn" id="findPrev" title="上一個 (Shift+Enter)">↑</button>
+              <button class="mini-btn" id="findNext" title="下一個 (Enter)">↓</button>
+              <button class="mini-btn" id="findClose" title="關閉 (Esc)">×</button>
+            </div>
+            <div class="find-row" id="replaceRow">
+              <input type="text" class="find-input" id="replaceInput" placeholder="替換為...">
+              <button class="find-btn" id="btnReplaceOne">替換</button>
+              <button class="find-btn" id="btnReplaceAll">全部替換</button>
+            </div>
+            <div class="find-error hidden" id="findError"></div>
+          </div>
+
+          <!-- 無開啟檔案時的歡迎畫面 -->
+          <div class="editor-empty hidden" id="editorEmpty">
+            <h2>CodeLite 程式編輯器</h2>
+            <p>請從左側「檔案」面板點選檔案，或使用上方工具列建立新檔、開啟本地檔案、掛載本地目錄。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button class="btn btn-primary" id="emptyNewFile">建立新檔案</button>
+              <button class="btn btn-secondary" id="emptyMountDir">掛載本地目錄</button>
+            </div>
+          </div>
+
+          <!-- 核心疊層編輯器 -->
+          <div class="code-container" id="codeContainer">
+            <div class="gutter" id="gutter">
+              <div class="gutter-inner" id="gutterInner"></div>
+            </div>
+            <div class="code-stage" id="codeStage">
+              <div class="code-tag-bars" id="tagBars"></div>
+              <div class="code-active-bar" id="activeLineBar"></div>
+              <div class="flash-layer" id="flashLayer"></div>
+              <pre class="code-highlight" id="codeHighlight" aria-hidden="true"><code id="codeOutput"></code></pre>
+              <textarea class="code-input" id="codeInput" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- HTML / Markdown 即時預覽面板 -->
+        <aside class="preview-pane" id="previewPane">
+          <div class="preview-hdr">
+            <span id="previewTitle">即時預覽</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="mini-btn" id="btnRefreshPreview" title="重新整理預覽">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              </button>
+              <button class="mini-btn" id="btnClosePreview" title="關閉預覽">×</button>
+            </div>
+          </div>
+          <iframe class="preview-iframe hidden" id="previewIframe" sandbox="allow-scripts"></iframe>
+          <div class="preview-md hidden" id="previewMd"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- 底部狀態列 -->
+  <footer class="statusbar">
+    <div class="sb-left">
+      <span class="st-item st-badge" id="stSource">瀏覽器</span>
+      <span class="st-item" id="stSaveStatus">已儲存</span>
+      <span class="st-item st-btn" id="stCursor" title="點擊跳至指定行 (Ctrl+G)">行 1, 列 1</span>
+      <span class="st-item hidden" id="stSelection">已選取 0 字元</span>
+    </div>
+    <div class="sb-right">
+      <span class="st-item" id="stStats">0 行 · 0 B</span>
+      <span class="st-item">
+        <select class="st-select" id="stIndent" title="縮排設定">
+          <option value="2">空白: 2</option>
+          <option value="4">空白: 4</option>
+          <option value="tab">Tab</option>
+        </select>
+      </span>
+      <span class="st-item">
+        <select class="st-select" id="stLang" title="語法標示語言">
+          <option value="plaintext">純文字</option>
+          <option value="javascript">JavaScript / TS</option>
+          <option value="html">HTML / XML</option>
+          <option value="css">CSS / SCSS</option>
+          <option value="json">JSON</option>
+          <option value="python">Python</option>
+          <option value="markdown">Markdown</option>
+          <option value="sql">SQL</option>
+          <option value="bash">Shell / Bash</option>
+          <option value="clike">C / C++ / Java / Go / Rust</option>
+        </select>
+      </span>
+    </div>
+  </footer>
+</div>
+
+<!-- 隱藏的 fallback 檔案/目錄 input -->
+<input type="file" id="hiddenFileInput" multiple class="hidden">
+<input type="file" id="hiddenDirInput" webkitdirectory multiple class="hidden">
+<input type="file" id="hiddenImportJsonInput" accept=".json,application/json" class="hidden">
+<input type="file" id="hiddenImportFilesInput" multiple class="hidden">
+
+<!-- 通用 Modal 對話框 -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-hdr">
+      <span id="modalTitle">標題</span>
+      <button class="mini-btn" id="modalCloseBtn" title="關閉">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-ftr" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- Toast 通知區 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. 工具函式：XSS 跳脫、位元組計算、語言偵測、日期格式
+     ========================================================= */
+  const escHtml = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  const formatBytes = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const getByteLength = (str) => new TextEncoder().encode(str || '').length;
+
+  const detectLang = (path) => {
+    const name = (path || '').toLowerCase();
+    const ext = name.includes('.') ? name.split('.').pop() : '';
+    const map = {
+      js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
+      ts: 'javascript', tsx: 'javascript',
+      html: 'html', htm: 'html', xml: 'html', svg: 'html', vue: 'html',
+      css: 'css', scss: 'css', sass: 'css', less: 'css',
+      json: 'json', jsonc: 'json',
+      py: 'python', pyw: 'python',
+      md: 'markdown', markdown: 'markdown',
+      sql: 'sql',
+      sh: 'bash', bash: 'bash', zsh: 'bash',
+      c: 'clike', h: 'clike', cpp: 'clike', hpp: 'clike', cc: 'clike',
+      java: 'clike', go: 'clike', rs: 'clike', cs: 'clike', kt: 'clike', swift: 'clike',
+    };
+    return map[ext] || 'plaintext';
+  };
+
+  const IGNORE_DIRS = new Set(['node_modules', '.git', '.svn', '.hg', 'dist', '__pycache__', '.DS_Store']);
+  const BINARY_EXTS = new Set(['png','jpg','jpeg','gif','webp','ico','bmp','pdf','zip','gz','tar','rar','7z','exe','dll','so','dylib','woff','woff2','ttf','otf','mp3','mp4','wav','avi','mov']);
+  const isBinaryName = (name) => {
+    const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+    return BINARY_EXTS.has(ext);
+  };
+
+  const normalizePath = (p) => String(p || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').replace(/\/+/g, '/');
+  const getParentDir = (p) => {
+    const i = p.lastIndexOf('/');
+    return i === -1 ? '' : p.slice(0, i);
+  };
+  const getBaseName = (p) => {
+    const i = p.lastIndexOf('/');
+    return i === -1 ? p : p.slice(i + 1);
+  };
+  const makeUid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+  /* =========================================================
+     2. 預設範例工作區 (首次啟動使用)
+     ========================================================= */
+  const SAMPLE_FILES = {
+    'README.md': `# CodeLite 程式編輯器
+
+歡迎使用 **CodeLite**！這是一個 100% 離線可用、無任何外部相依的單檔程式編輯器。
+
+## 主要功能
+- 單趟詞法分析語法標示（JS/TS、HTML、CSS、JSON、Python、Markdown、SQL、Shell、C/Java/Go/Rust）
+- 搜尋與替換（支援區分大小寫、全字相符、正規表示式）與跨檔案搜尋
+- **標 TAG / 跳 TAG**：點擊行號或按 \`Ctrl+M\` 標記重點行，按 \`F2\` / \`Shift+F2\` 快速跳轉
+- 瀏覽器內部保存（IndexedDB / localStorage）與 JSON / ZIP 匯出匯入
+- 本地目錄掛載與多檔案分頁管理
+
+## 常用快捷鍵
+- \`Ctrl+S\`：儲存目前檔案 / \`Ctrl+Shift+S\`：全部儲存
+- \`Ctrl+F\` / \`Ctrl+H\`：搜尋 / 替換
+- \`Ctrl+M\`：標記或取消 TAG
+- \`F2\` / \`Shift+F2\`：下一個 / 上一個 TAG
+- \`Ctrl+/\`：切換行註解
+- \`Ctrl+G\`：跳至指定行
+- \`Alt+Z\`：切換自動換行
+
+> TODO: 試著點選左側「TAG」分頁，查看已標記的書籤與自動偵測的程式碼大綱！
+`,
+    'demo/index.html': `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>CodeLite 範例頁面</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app-card">
+    <h1>你好，CodeLite！</h1>
+    <p id="status-text">點擊右上角「預覽」按鈕即可即時查看 HTML 效果。</p>
+    <button id="count-btn">點我計數：0</button>
+  </main>
+  <script src="app.js"><\/script>
+</body>
+</html>
+`,
+    'demo/style.css': `/* CodeLite 範例樣式表 */
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #1e1e1e;
+  color: #e5e7eb;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 90vh;
+  margin: 0;
+}
+
+#app-card {
+  background: #252526;
+  border: 1px solid #3c3c3c;
+  border-radius: 12px;
+  padding: 28px 36px;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+#count-btn {
+  margin-top: 14px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  background: #007acc;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#count-btn:hover {
+  background: #1f8ad2;
+}
+`,
+    'demo/app.js': `// CodeLite 範例程式：互動計數器
+class CounterApp {
+  constructor(buttonId, statusId) {
+    this.count = 0;
+    this.button = document.getElementById(buttonId);
+    this.status = document.getElementById(statusId);
+  }
+
+  // TODO: 加入重置按鈕功能
+  init() {
+    if (!this.button) return;
+    this.button.addEventListener('click', () => this.increment());
+    console.log('CounterApp 已啟動');
+  }
+
+  increment() {
+    this.count += 1;
+    this.button.textContent = \`點我計數：\${this.count}\`;
+    if (this.status) {
+      this.status.textContent = \`你已經點擊了 \${this.count} 次！\`;
+    }
+  }
+}
+
+const app = new CounterApp('count-btn', 'status-text');
+app.init();
+`,
+  };
+
+  const SAMPLE_TAGS = [
+    { id: 't_demo_1', key: 'browser:demo/app.js', line: 10, label: '核心邏輯：初始化監聽', color: 'blue' },
+    { id: 't_demo_2', key: 'browser:demo/index.html', line: 9, label: '主標題區塊', color: 'green' },
+    { id: 't_demo_3', key: 'browser:README.md', line: 19, label: '待辦事項 TODO', color: 'amber' },
+  ];
+
+  /* =========================================================
+     3. 狀態管理
+     ========================================================= */
+  const state = {
+    // 瀏覽器保存：path -> { path, content, updatedAt }
+    browserFiles: {},
+    browserFolders: [], // 虛擬空資料夾
+    // 本地掛載：key = 'local:<relPath>' -> { path, content, handle, loaded, isBinary, size }
+    localRootName: '',
+    localRootHandle: null,
+    localMode: 'none', // 'none' | 'fsa' | 'fallback'
+    localFiles: {},
+    localFolders: [],
+    // 開啟分頁：array of keys (e.g. 'browser:README.md' or 'local:src/index.js')
+    openTabs: [],
+    activeKey: null,
+    // 未儲存的緩衝區與 dirty 集合
+    buffers: {}, // key -> string
+    dirty: new Set(),
+    // 每檔獨立的復原/重做歷史
+    history: {}, // key -> { stack: [{text, start, end}], idx: number }
+    // TAG 標籤
+    tags: [], // { id, key, line, label, color }
+    // 折疊資料夾集合
+    collapsedDirs: new Set(),
+    // 設定
+    settings: {
+      theme: 'dark',
+      fontSize: 14,
+      indent: '2', // '2' | '4' | 'tab'
+      wrap: false,
+      sidebarWidth: 260,
+      sidebarOpen: true,
+    },
+    // 搜尋狀態
+    find: {
+      open: false,
+      query: '',
+      replace: '',
+      caseSensitive: false,
+      wholeWord: false,
+      regex: false,
+      matches: [], // [{ start, end }]
+      activeIdx: -1,
+      error: '',
+    },
+    globalSearch: {
+      caseSensitive: false,
+      wholeWord: false,
+      regex: false,
+    },
+    previewOpen: false,
+  };
+
+  /* =========================================================
+     4. 持久化層 (IndexedDB 為主，自動降級 localStorage)
+     ========================================================= */
+  const DB_NAME = 'codelite_editor_v1';
+  const STORE_NAME = 'kv';
+  let useLocalStorageFallback = false;
+  let dbPromise = null;
+
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      try {
+        if (!window.indexedDB) throw new Error('no indexedDB');
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return dbPromise;
+  }
+
+  async function dbGet(key) {
+    if (useLocalStorageFallback) {
+      const raw = localStorage.getItem(`${DB_NAME}:${key}`);
+      return raw ? JSON.parse(raw) : null;
+    }
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result ?? null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      useLocalStorageFallback = true;
+      return dbGet(key);
+    }
+  }
+
+  async function dbSet(key, val) {
+    if (useLocalStorageFallback) {
+      try { localStorage.setItem(`${DB_NAME}:${key}`, JSON.stringify(val)); } catch {}
+      return;
+    }
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).put(val, key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      useLocalStorageFallback = true;
+      await dbSet(key, val);
+    }
+  }
+
+  let persistTimer = null;
+  function schedulePersist() {
+    clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+      dbSet('workspace', {
+        browserFiles: state.browserFiles,
+        browserFolders: state.browserFolders,
+        tags: state.tags,
+        openTabs: state.openTabs.filter((k) => k.startsWith('browser:')),
+        activeKey: state.activeKey && state.activeKey.startsWith('browser:') ? state.activeKey : null,
+        settings: state.settings,
+      });
+    }, 200);
+  }
+
+  async function loadPersisted() {
+    const saved = await dbGet('workspace');
+    if (saved && saved.browserFiles && Object.keys(saved.browserFiles).length > 0) {
+      state.browserFiles = saved.browserFiles;
+      state.browserFolders = Array.isArray(saved.browserFolders) ? saved.browserFolders : [];
+      state.tags = Array.isArray(saved.tags) ? saved.tags : [];
+      if (saved.settings) Object.assign(state.settings, saved.settings);
+      state.openTabs = (saved.openTabs || []).filter((k) => state.browserFiles[k.slice(8)]);
+      state.activeKey = saved.activeKey && state.browserFiles[saved.activeKey.slice(8)] ? saved.activeKey : (state.openTabs[0] || null);
+    } else {
+      // 首次啟動種子資料
+      const now = Date.now();
+      for (const [path, content] of Object.entries(SAMPLE_FILES)) {
+        state.browserFiles[path] = { path, content, updatedAt: now };
+      }
+      state.browserFolders = ['demo'];
+      state.tags = SAMPLE_TAGS.slice();
+      state.openTabs = ['browser:README.md', 'browser:demo/index.html', 'browser:demo/app.js'];
+      state.activeKey = 'browser:demo/app.js';
+      schedulePersist();
+    }
+  }
+
+  /* =========================================================
+     5. 檔案存取輔助
+     ========================================================= */
+  const makeKey = (source, path) => `${source}:${path}`;
+  const parseKey = (key) => {
+    if (!key) return { source: 'browser', path: '' };
+    const i = key.indexOf(':');
+    return { source: key.slice(0, i), path: key.slice(i + 1) };
+  };
+
+  function getFileMeta(key) {
+    const { source, path } = parseKey(key);
+    return source === 'browser' ? state.browserFiles[path] : state.localFiles[path];
+  }
+
+  function getFileContent(key) {
+    if (key in state.buffers) return state.buffers[key];
+    const meta = getFileMeta(key);
+    return meta ? (meta.content || '') : '';
+  }
+
+  function getLangForKey(key) {
+    const meta = getFileMeta(key);
+    if (meta && meta.langOverride) return meta.langOverride;
+    return detectLang(parseKey(key).path);
+  }
+
+  /* =========================================================
+     6. 單趟詞法分析語法標示引擎 (Zero-Dependency Single-Pass)
+     ========================================================= */
+  const KW_JS = new Set(['const','let','var','function','class','extends','new','this','super','import','export','default','from','as','async','await','typeof','instanceof','in','of','void','delete','true','false','null','undefined','NaN','Infinity']);
+  const CTRL_JS = new Set(['if','else','for','while','do','switch','case','break','continue','return','try','catch','finally','throw','yield']);
+  const KW_PY = new Set(['def','class','import','from','as','lambda','and','or','not','in','is','True','False','None','global','nonlocal','pass','with','async','await']);
+  const CTRL_PY = new Set(['if','elif','else','for','while','break','continue','return','try','except','finally','raise','yield']);
+  const KW_SQL = new Set(['SELECT','FROM','WHERE','INSERT','INTO','VALUES','UPDATE','SET','DELETE','CREATE','TABLE','DROP','ALTER','JOIN','LEFT','RIGHT','INNER','OUTER','ON','GROUP','BY','ORDER','ASC','DESC','LIMIT','OFFSET','AND','OR','NOT','NULL','AS','DISTINCT','HAVING','UNION','INDEX','PRIMARY','KEY','FOREIGN','REFERENCES','TRUE','FALSE']);
+  const KW_BASH = new Set(['if','then','else','elif','fi','for','in','do','done','while','case','esac','function','return','export','local','readonly','echo','cd','ls','grep','awk','sed','cat','exit']);
+  const KW_CLIKE = new Set(['int','float','double','char','void','bool','boolean','long','short','unsigned','signed','const','static','public','private','protected','class','struct','enum','typedef','using','namespace','package','func','fn','let','mut','pub','impl','trait','true','false','null','nullptr','nil','new','delete','this','self','auto','var','type','interface']);
+  const CTRL_CLIKE = new Set(['if','else','for','while','do','switch','case','default','break','continue','return','try','catch','finally','throw','goto','match']);
+
+  function tokenizePlain(text, lang) {
+    if (lang === 'plaintext' || !text) return escHtml(text);
+    const out = [];
+    const n = text.length;
+    let i = 0;
+
+    const push = (cls, str) => {
+      if (!str) return;
+      if (cls) out.push(`<span class="${cls}">${escHtml(str)}</span>`);
+      else out.push(escHtml(str));
+    };
+
+    const readStr = (quote) => {
+      let j = i + 1;
+      while (j < n) {
+        if (text[j] === '\\') { j += 2; continue; }
+        if (text[j] === quote) { j++; break; }
+        if (quote !== '`' && text[j] === '\n') break;
+        j++;
+      }
+      return text.slice(i, j);
+    };
+
+    if (lang === 'html') {
+      while (i < n) {
+        if (text.startsWith('<!--', i)) {
+          const end = text.indexOf('-->', i + 4);
+          const j = end === -1 ? n : end + 3;
+          push('tok-comment', text.slice(i, j));
+          i = j;
+        } else if (text[i] === '<') {
+          let j = i + 1;
+          push('', '<');
+          if (text[j] === '!' || text[j] === '?') {
+            const end = text.indexOf('>', j);
+            const k = end === -1 ? n : end;
+            push('tok-meta', text.slice(j, k));
+            i = k;
+            if (text[i] === '>') { push('', '>'); i++; }
+            continue;
+          }
+          if (text[j] === '/') { push('', '/'); j++; }
+          const m = /^[a-zA-Z0-9:_-]+/.exec(text.slice(j));
+          if (m) { push('tok-tag', m[0]); j += m[0].length; }
+          // 標籤內部屬性
+          while (j < n && text[j] !== '>') {
+            const ch = text[j];
+            if (/\s/.test(ch)) {
+              let k = j; while (k < n && /\s/.test(text[k])) k++;
+              push('', text.slice(j, k)); j = k;
+            } else if (ch === '"' || ch === "'") {
+              let k = j + 1; while (k < n && text[k] !== ch) k++;
+              if (k < n) k++;
+              push('tok-string', text.slice(j, k)); j = k;
+            } else if (ch === '=' || ch === '/') {
+              push('', ch); j++;
+            } else {
+              const am = /^[^\s="'>/]+/.exec(text.slice(j));
+              if (am) { push('tok-attr', am[0]); j += am[0].length; }
+              else { push('', ch); j++; }
+            }
+          }
+          if (j < n && text[j] === '>') { push('', '>'); j++; }
+          i = j;
+        } else {
+          const nextLt = text.indexOf('<', i);
+          const j = nextLt === -1 ? n : nextLt;
+          push('', text.slice(i, j));
+          i = j;
+        }
+      }
+      return out.join('');
+    }
+
+    if (lang === 'markdown') {
+      const lines = text.split('\n');
+      let inCode = false;
+      for (let li = 0; li < lines.length; li++) {
+        const line = lines[li];
+        if (line.trim().startsWith('```')) {
+          inCode = !inCode;
+          push('tok-meta', line);
+        } else if (inCode) {
+          push('tok-string', line);
+        } else if (/^#{1,6}\s/.test(line)) {
+          push('tok-heading', line);
+        } else if (/^\s*>/.test(line)) {
+          push('tok-comment', line);
+        } else {
+          // 單行內聯處理：inline code 與 link
+          let k = 0;
+          while (k < line.length) {
+            if (line[k] === '`') {
+              const e = line.indexOf('`', k + 1);
+              if (e !== -1) { push('tok-string', line.slice(k, e + 1)); k = e + 1; continue; }
+            }
+            if (line.startsWith('**', k)) {
+              const e = line.indexOf('**', k + 2);
+              if (e !== -1) { push('tok-keyword', line.slice(k, e + 2)); k = e + 2; continue; }
+            }
+            if (line[k] === '[') {
+              const e = line.indexOf(')', k + 1);
+              const mid = line.indexOf('](', k + 1);
+              if (mid !== -1 && e !== -1 && mid < e) { push('tok-link', line.slice(k, e + 1)); k = e + 1; continue; }
+            }
+            push('', line[k]); k++;
+          }
+        }
+        if (li < lines.length - 1) out.push('\n');
+      }
+      return out.join('');
+    }
+
+    if (lang === 'css') {
+      while (i < n) {
+        const ch = text[i];
+        if (ch === '/' && text[i + 1] === '*') {
+          const e = text.indexOf('*/', i + 2);
+          const j = e === -1 ? n : e + 2;
+          push('tok-comment', text.slice(i, j)); i = j;
+        } else if (ch === '"' || ch === "'") {
+          const s = readStr(ch); push('tok-string', s); i += s.length;
+        } else if (ch === '@') {
+          const m = /^@[a-zA-Z-]+/.exec(text.slice(i));
+          push('tok-control', m ? m[0] : ch); i += m ? m[0].length : 1;
+        } else if (ch === '#' || (ch === '.' && /[a-zA-Z_-]/.test(text[i + 1] || ''))) {
+          const m = /^[.#][a-zA-Z0-9_-]+/.exec(text.slice(i));
+          if (m && /^#[0-9a-fA-F]{3,8}\b/.test(m[0])) push('tok-number', m[0]);
+          else push('tok-meta', m ? m[0] : ch);
+          i += m ? m[0].length : 1;
+        } else if (/\d/.test(ch)) {
+          const m = /^\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|s|ms|deg)?/.exec(text.slice(i));
+          push('tok-number', m[0]); i += m[0].length;
+        } else if (/[a-zA-Z-]/.test(ch)) {
+          const m = /^[a-zA-Z-]+/.exec(text.slice(i));
+          const word = m[0];
+          const after = text.slice(i + word.length);
+          if (/^\s*:/.test(after)) push('tok-prop', word);
+          else push('tok-type', word);
+          i += word.length;
+        } else {
+          push('', ch); i++;
+        }
+      }
+      return out.join('');
+    }
+
+    // 通用單趟掃描：JS/TS, JSON, Python, SQL, Bash, C-like
+    while (i < n) {
+      const ch = text[i];
+      const next = text[i + 1];
+
+      // 註解
+      if ((lang === 'python' || lang === 'bash') && ch === '#') {
+        const e = text.indexOf('\n', i);
+        const j = e === -1 ? n : e;
+        push('tok-comment', text.slice(i, j)); i = j; continue;
+      }
+      if (lang === 'sql' && ch === '-' && next === '-') {
+        const e = text.indexOf('\n', i);
+        const j = e === -1 ? n : e;
+        push('tok-comment', text.slice(i, j)); i = j; continue;
+      }
+      if ((lang === 'javascript' || lang === 'clike' || lang === 'sql') && ch === '/' && next === '/') {
+        const e = text.indexOf('\n', i);
+        const j = e === -1 ? n : e;
+        push('tok-comment', text.slice(i, j)); i = j; continue;
+      }
+      if ((lang === 'javascript' || lang === 'clike' || lang === 'sql') && ch === '/' && next === '*') {
+        const e = text.indexOf('*/', i + 2);
+        const j = e === -1 ? n : e + 2;
+        push('tok-comment', text.slice(i, j)); i = j; continue;
+      }
+
+      // 字串
+      if (ch === '"' || ch === "'" || (ch === '`' && lang === 'javascript')) {
+        const s = readStr(ch);
+        if (lang === 'json' && ch === '"') {
+          const after = text.slice(i + s.length);
+          push(/^\s*:/.test(after) ? 'tok-prop' : 'tok-string', s);
+        } else {
+          push('tok-string', s);
+        }
+        i += s.length; continue;
+      }
+
+      // 數字
+      if (/\d/.test(ch)) {
+        const m = /^(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)/.exec(text.slice(i));
+        push('tok-number', m[0]); i += m[0].length; continue;
+      }
+
+      // 識別字與關鍵字
+      if (/[a-zA-Z_$]/.test(ch)) {
+        const m = /^[a-zA-Z_$][a-zA-Z0-9_$]*/.exec(text.slice(i));
+        const w = m[0];
+        const nextChar = text[i + w.length];
+        if (lang === 'javascript') {
+          if (CTRL_JS.has(w)) push('tok-control', w);
+          else if (KW_JS.has(w)) push('tok-keyword', w);
+          else if (nextChar === '(') push('tok-func', w);
+          else if (/^[A-Z]/.test(w)) push('tok-type', w);
+          else push('', w);
+        } else if (lang === 'python') {
+          if (CTRL_PY.has(w)) push('tok-control', w);
+          else if (KW_PY.has(w)) push('tok-keyword', w);
+          else if (nextChar === '(') push('tok-func', w);
+          else push('', w);
+        } else if (lang === 'sql') {
+          push(KW_SQL.has(w.toUpperCase()) ? 'tok-keyword' : '', w);
+        } else if (lang === 'bash') {
+          if (KW_BASH.has(w)) push('tok-keyword', w);
+          else if (w.startsWith('$')) push('tok-prop', w);
+          else push('', w);
+        } else if (lang === 'clike') {
+          if (CTRL_CLIKE.has(w)) push('tok-control', w);
+          else if (KW_CLIKE.has(w)) push('tok-keyword', w);
+          else if (nextChar === '(') push('tok-func', w);
+          else push('', w);
+        } else if (lang === 'json') {
+          push(w === 'true' || w === 'false' || w === 'null' ? 'tok-keyword' : '', w);
+        } else {
+          push('', w);
+        }
+        i += w.length; continue;
+      }
+
+      push('', ch); i++;
+    }
+    return out.join('');
+  }
+
+  // 結合語法標示與搜尋匹配高亮
+  function highlightWithSearch(text, lang) {
+    const matches = state.find.open && state.find.matches.length ? state.find.matches : null;
+    if (!matches) return tokenizePlain(text, lang) + (text.endsWith('\n') ? ' ' : '');
+    let html = '';
+    let pos = 0;
+    for (let idx = 0; idx < matches.length; idx++) {
+      const m = matches[idx];
+      if (m.start > pos) html += tokenizePlain(text.slice(pos, m.start), lang);
+      const cls = idx === state.find.activeIdx ? 'hl-match-active' : 'hl-match';
+      html += `<mark class="${cls}">${escHtml(text.slice(m.start, m.end))}</mark>`;
+      pos = m.end;
+    }
+    if (pos < text.length) html += tokenizePlain(text.slice(pos), lang);
+    return html + (text.endsWith('\n') ? ' ' : '');
+  }
+
+  /* =========================================================
+     7. DOM 參照
+     ========================================================= */
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    sidebarWrap: $('sidebarWrap'),
+    sidebar: $('sidebar'),
+    sidebarResizer: $('sidebarResizer'),
+    fileFilterInput: $('fileFilterInput'),
+    browserMeta: $('browserMeta'),
+    browserTree: $('browserTree'),
+    browserSection: $('browserSection'),
+    localTitle: $('localTitle'),
+    localMeta: $('localMeta'),
+    localTree: $('localTree'),
+    btnLocalDisconnect: $('btnLocalDisconnect'),
+    tagsPanelContent: $('tagsPanelContent'),
+    globalSearchInput: $('globalSearchInput'),
+    globalSearchResults: $('globalSearchResults'),
+    tabbar: $('tabbar'),
+    editorEmpty: $('editorEmpty'),
+    codeContainer: $('codeContainer'),
+    gutter: $('gutter'),
+    gutterInner: $('gutterInner'),
+    codeStage: $('codeStage'),
+    tagBars: $('tagBars'),
+    activeLineBar: $('activeLineBar'),
+    flashLayer: $('flashLayer'),
+    codeHighlight: $('codeHighlight'),
+    codeOutput: $('codeOutput'),
+    codeInput: $('codeInput'),
+    findBar: $('findBar'),
+    findInput: $('findInput'),
+    replaceInput: $('replaceInput'),
+    replaceRow: $('replaceRow'),
+    findCount: $('findCount'),
+    findError: $('findError'),
+    previewPane: $('previewPane'),
+    previewTitle: $('previewTitle'),
+    previewIframe: $('previewIframe'),
+    previewMd: $('previewMd'),
+    stSource: $('stSource'),
+    stSaveStatus: $('stSaveStatus'),
+    stCursor: $('stCursor'),
+    stSelection: $('stSelection'),
+    stStats: $('stStats'),
+    stIndent: $('stIndent'),
+    stLang: $('stLang'),
+    modalBackdrop: $('modalBackdrop'),
+    modalTitle: $('modalTitle'),
+    modalBody: $('modalBody'),
+    modalFooter: $('modalFooter'),
+    toastContainer: $('toastContainer'),
+  };
+
+  /* =========================================================
+     8. Toast 與 Modal 工具 (不使用 alert/confirm/prompt)
+     ========================================================= */
+  function toast(msg, type = 'info', duration = 3000) {
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    el.toastContainer.appendChild(t);
+    setTimeout(() => t.remove(), duration);
+  }
+
+  let modalResolve = null;
+  function openModal({ title, bodyEl, buttons = [] }) {
+    el.modalTitle.textContent = title;
+    el.modalBody.innerHTML = '';
+    if (typeof bodyEl === 'string') el.modalBody.innerHTML = bodyEl;
+    else if (bodyEl) el.modalBody.appendChild(bodyEl);
+    el.modalFooter.innerHTML = '';
+    buttons.forEach((b) => {
+      const btn = document.createElement('button');
+      btn.className = `btn ${b.cls || 'btn-secondary'}`;
+      btn.textContent = b.label;
+      btn.onclick = () => { if (b.onClick) b.onClick(); };
+      el.modalFooter.appendChild(btn);
+    });
+    el.modalBackdrop.classList.add('open');
+  }
+  function closeModal() {
+    el.modalBackdrop.classList.remove('open');
+    if (modalResolve) { modalResolve(null); modalResolve = null; }
+  }
+  $('modalCloseBtn').onclick = closeModal;
+  el.modalBackdrop.addEventListener('click', (e) => { if (e.target === el.modalBackdrop) closeModal(); });
+
+  function showPromptModal(title, labelText, defaultVal = '', placeholder = '') {
+    return new Promise((resolve) => {
+      modalResolve = resolve;
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px;">${escHtml(labelText)}</label>`;
+      const inp = document.createElement('input');
+      inp.className = 'sb-input';
+      inp.style.height = '32px';
+      inp.value = defaultVal;
+      inp.placeholder = placeholder;
+      wrap.appendChild(inp);
+      const submit = () => {
+        const val = inp.value;
+        modalResolve = null;
+        el.modalBackdrop.classList.remove('open');
+        resolve(val);
+      };
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submit();
+        if (e.key === 'Escape') closeModal();
+      });
+      openModal({
+        title, bodyEl: wrap,
+        buttons: [
+          { label: '取消', onClick: closeModal },
+          { label: '確定', cls: 'btn-primary', onClick: submit },
+        ],
+      });
+      setTimeout(() => { inp.focus(); inp.select(); }, 40);
+    });
+  }
+
+  function showConfirmModal(title, message, confirmLabel = '確定', danger = false) {
+    return new Promise((resolve) => {
+      modalResolve = resolve;
+      const p = document.createElement('p');
+      p.style.margin = '0';
+      p.style.lineHeight = '1.6';
+      p.textContent = message;
+      openModal({
+        title, bodyEl: p,
+        buttons: [
+          { label: '取消', onClick: () => { modalResolve = null; el.modalBackdrop.classList.remove('open'); resolve(false); } },
+          { label: confirmLabel, cls: danger ? 'btn-danger' : 'btn-primary', onClick: () => { modalResolve = null; el.modalBackdrop.classList.remove('open'); resolve(true); } },
+        ],
+      });
+    });
+  }
+
+  /* =========================================================
+     9. 編輯器渲染、捲動同步、行號與 TAG 高亮
+     ========================================================= */
+  function applySettings() {
+    document.documentElement.setAttribute('data-theme', state.settings.theme);
+    const fs = state.settings.fontSize;
+    el.codeContainer.style.setProperty('--ed-font-size', `${fs}px`);
+    el.codeContainer.style.setProperty('--ed-line-height', `${Math.round(fs * 1.57)}px`);
+    const tabSize = state.settings.indent === 'tab' ? 4 : Number(state.settings.indent);
+    el.codeHighlight.style.tabSize = tabSize;
+    el.codeInput.style.tabSize = tabSize;
+    el.codeContainer.classList.toggle('wrap', !!state.settings.wrap);
+    el.codeInput.setAttribute('wrap', state.settings.wrap ? 'soft' : 'off');
+    $('btnWrap').classList.toggle('active', !!state.settings.wrap);
+    el.stIndent.value = String(state.settings.indent);
+    el.sidebarWrap.classList.toggle('collapsed', !state.settings.sidebarOpen);
+    el.sidebar.style.width = `${state.settings.sidebarWidth}px`;
+  }
+
+  function renderEditor() {
+    const hasFile = !!state.activeKey;
+    el.editorEmpty.classList.toggle('hidden', hasFile);
+    el.codeContainer.classList.toggle('hidden', !hasFile);
+    if (!hasFile) {
+      el.stSource.textContent = '未開啟';
+      el.stSaveStatus.textContent = '';
+      el.stStats.textContent = '';
+      return;
+    }
+
+    const text = getFileContent(state.activeKey);
+    const lang = getLangForKey(state.activeKey);
+    el.stLang.value = lang;
+
+    if (el.codeInput.value !== text) {
+      el.codeInput.value = text;
+    }
+
+    // 語法高亮與搜尋高亮
+    el.codeOutput.innerHTML = highlightWithSearch(text, lang);
+    renderGutterAndBars(text);
+    updateCursorAndStats();
+    syncScroll();
+  }
+
+  function renderGutterAndBars(text) {
+    const lines = text.split('\n');
+    const tagsForFile = new Map();
+    for (const t of state.tags) {
+      if (t.key === state.activeKey) tagsForFile.set(t.line, t);
+    }
+    const activeLine = getCursorLineCol().line;
+    let gHtml = '';
+    let barHtml = '';
+    const lh = parseFloat(getComputedStyle(el.codeContainer).getPropertyValue('--ed-line-height')) || 22;
+    const padY = 12;
+
+    for (let i = 1; i <= lines.length; i++) {
+      const t = tagsForFile.get(i);
+      const cls = i === activeLine ? 'g-line active' : 'g-line';
+      const dot = t ? `<span class="g-tag-dot ${t.color}" title="${escHtml(t.label || 'TAG')}"></span>` : '';
+      gHtml += `<div class="${cls}" data-line="${i}">${dot}${i}</div>`;
+      if (t) {
+        barHtml += `<div class="tag-line-bg ${t.color}" style="top:${padY + (i - 1) * lh}px;"></div>`;
+      }
+    }
+    el.gutterInner.innerHTML = gHtml;
+    el.tagBars.innerHTML = barHtml;
+  }
+
+  function syncScroll() {
+    const st = el.codeInput.scrollTop;
+    const sl = el.codeInput.scrollLeft;
+    el.codeHighlight.scrollTop = st;
+    el.codeHighlight.scrollLeft = sl;
+    el.gutterInner.style.transform = `translateY(${-st}px)`;
+    el.tagBars.style.transform = `translateY(${-st}px)`;
+    const { line } = getCursorLineCol();
+    const lh = parseFloat(getComputedStyle(el.codeContainer).getPropertyValue('--ed-line-height')) || 22;
+    el.activeLineBar.style.top = `${12 + (line - 1) * lh - st}px`;
+  }
+
+  function getCursorLineCol() {
+    const pos = el.codeInput.selectionStart || 0;
+    const before = el.codeInput.value.slice(0, pos);
+    const lines = before.split('\n');
+    return { line: lines.length, col: lines[lines.length - 1].length + 1 };
+  }
+
+  function updateCursorAndStats() {
+    if (!state.activeKey) return;
+    const { line, col } = getCursorLineCol();
+    el.stCursor.textContent = `行 ${line}, 列 ${col}`;
+    const selLen = Math.abs((el.codeInput.selectionEnd || 0) - (el.codeInput.selectionStart || 0));
+    el.stSelection.classList.toggle('hidden', selLen === 0);
+    el.stSelection.textContent = `已選取 ${selLen} 字元`;
+
+    const text = el.codeInput.value;
+    const lineCount = text.split('\n').length;
+    el.stStats.textContent = `${lineCount} 行 · ${formatBytes(getByteLength(text))}`;
+
+    const { source } = parseKey(state.activeKey);
+    el.stSource.textContent = source === 'browser' ? '瀏覽器' : (state.localMode === 'fsa' ? '本地掛載' : '本地載入');
+    el.stSaveStatus.textContent = state.dirty.has(state.activeKey) ? '● 未儲存' : '已儲存';
+
+    // 更新 active 行號
+    const prev = el.gutterInner.querySelector('.g-line.active');
+    if (prev) prev.classList.remove('active');
+    const cur = el.gutterInner.querySelector(`.g-line[data-line="${line}"]`);
+    if (cur) cur.classList.add('active');
+    syncScroll();
+  }
+
+  /* =========================================================
+     10. 復原/重做 (每檔獨立 History Stack)
+     ========================================================= */
+  let histTimer = null;
+  function ensureHistory(key) {
+    if (!state.history[key]) {
+      state.history[key] = { stack: [{ text: getFileContent(key), start: 0, end: 0 }], idx: 0 };
+    }
+    return state.history[key];
+  }
+
+  function pushHistory(key, text, start, end, immediate = false) {
+    const h = ensureHistory(key);
+    const save = () => {
+      const top = h.stack[h.idx];
+      if (top && top.text === text) return;
+      h.stack = h.stack.slice(0, h.idx + 1);
+      h.stack.push({ text, start, end });
+      if (h.stack.length > 120) h.stack.shift();
+      h.idx = h.stack.length - 1;
+    };
+    if (immediate) { clearTimeout(histTimer); save(); }
+    else { clearTimeout(histTimer); histTimer = setTimeout(save, 350); }
+  }
+
+  function undo() {
+    if (!state.activeKey) return;
+    const h = ensureHistory(state.activeKey);
+    if (h.idx <= 0) return;
+    h.idx--;
+    const snap = h.stack[h.idx];
+    state.buffers[state.activeKey] = snap.text;
+    state.dirty.add(state.activeKey);
+    renderTabs();
+    renderEditor();
+    el.codeInput.setSelectionRange(snap.start, snap.end);
+    updateCursorAndStats();
+  }
+
+  function redo() {
+    if (!state.activeKey) return;
+    const h = ensureHistory(state.activeKey);
+    if (h.idx >= h.stack.length - 1) return;
+    h.idx++;
+    const snap = h.stack[h.idx];
+    state.buffers[state.activeKey] = snap.text;
+    state.dirty.add(state.activeKey);
+    renderTabs();
+    renderEditor();
+    el.codeInput.setSelectionRange(snap.start, snap.end);
+    updateCursorAndStats();
+  }
+
+  /* =========================================================
+     11. 常用編輯操作：縮排、註解、複製/刪除/移動行、跳行、JSON
+     ========================================================= */
+  function getIndentStr() {
+    return state.settings.indent === 'tab' ? '\t' : ' '.repeat(Number(state.settings.indent));
+  }
+
+  function applyEdit(newText, selStart, selEnd) {
+    const key = state.activeKey;
+    if (!key) return;
+    state.buffers[key] = newText;
+    state.dirty.add(key);
+    pushHistory(key, newText, selStart, selEnd, true);
+    renderTabs();
+    if (state.find.open) runFind(false);
+    renderEditor();
+    el.codeInput.focus();
+    el.codeInput.setSelectionRange(selStart, selEnd);
+    updateCursorAndStats();
+    if (state.previewOpen) updatePreview();
+  }
+
+  function handleTab(shift) {
+    const val = el.codeInput.value;
+    const start = el.codeInput.selectionStart;
+    const end = el.codeInput.selectionEnd;
+    const indent = getIndentStr();
+
+    if (start === end && !shift) {
+      applyEdit(val.slice(0, start) + indent + val.slice(end), start + indent.length, start + indent.length);
+      return;
+    }
+
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    const lineEndIdx = val.indexOf('\n', end);
+    const lineEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+    const block = val.slice(lineStart, lineEnd);
+    const lines = block.split('\n');
+    let deltaStart = 0;
+    let deltaTotal = 0;
+
+    const newLines = lines.map((line, idx) => {
+      if (!shift) {
+        if (idx === 0) deltaStart = indent.length;
+        deltaTotal += indent.length;
+        return indent + line;
+      } else {
+        let rm = 0;
+        if (line.startsWith('\t')) rm = 1;
+        else {
+          const sp = line.match(/^ +/);
+          if (sp) rm = Math.min(sp[0].length, indent.length);
+        }
+        if (idx === 0) deltaStart = -rm;
+        deltaTotal -= rm;
+        return line.slice(rm);
+      }
+    });
+
+    const newVal = val.slice(0, lineStart) + newLines.join('\n') + val.slice(lineEnd);
+    applyEdit(newVal, Math.max(lineStart, start + deltaStart), Math.max(lineStart, end + deltaTotal));
+  }
+
+  function toggleComment() {
+    if (!state.activeKey) return;
+    const lang = getLangForKey(state.activeKey);
+    const val = el.codeInput.value;
+    const start = el.codeInput.selectionStart;
+    const end = el.codeInput.selectionEnd;
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    const lineEndIdx = val.indexOf('\n', end);
+    const lineEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+    const lines = val.slice(lineStart, lineEnd).split('\n');
+
+    let prefix = '// ', wrapEnd = '';
+    if (lang === 'python' || lang === 'bash') prefix = '# ';
+    else if (lang === 'sql') prefix = '-- ';
+    else if (lang === 'html') { prefix = '<!-- '; wrapEnd = ' -->'; }
+    else if (lang === 'css') { prefix = '/* '; wrapEnd = ' */'; }
+
+    const allCommented = lines.every((l) => {
+      const t = l.trim();
+      return !t || (t.startsWith(prefix.trim()) && (!wrapEnd || t.endsWith(wrapEnd.trim())));
+    });
+
+    const newLines = lines.map((l) => {
+      if (!l.trim()) return l;
+      if (allCommented) {
+        let s = l.replace(new RegExp(`^(\\s*)${prefix.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s?`), '$1');
+        if (wrapEnd) s = s.replace(new RegExp(`\\s?${wrapEnd.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '');
+        return s;
+      }
+      return prefix + l + wrapEnd;
+    });
+
+    const next = val.slice(0, lineStart) + newLines.join('\n') + val.slice(lineEnd);
+    applyEdit(next, lineStart, lineStart + newLines.join('\n').length);
+  }
+
+  function duplicateLine() {
+    const val = el.codeInput.value;
+    const start = el.codeInput.selectionStart;
+    const ls = val.lastIndexOf('\n', start - 1) + 1;
+    const leIdx = val.indexOf('\n', start);
+    const le = leIdx === -1 ? val.length : leIdx;
+    const line = val.slice(ls, le);
+    const next = val.slice(0, le) + '\n' + line + val.slice(le);
+    applyEdit(next, start + line.length + 1, start + line.length + 1);
+  }
+
+  function deleteLine() {
+    const val = el.codeInput.value;
+    const start = el.codeInput.selectionStart;
+    const ls = val.lastIndexOf('\n', start - 1) + 1;
+    const leIdx = val.indexOf('\n', start);
+    const next = leIdx === -1 ? val.slice(0, Math.max(0, ls - 1)) : val.slice(0, ls) + val.slice(leIdx + 1);
+    applyEdit(next, Math.min(ls, next.length), Math.min(ls, next.length));
+  }
+
+  function moveLine(dir) {
+    const val = el.codeInput.value;
+    const start = el.codeInput.selectionStart;
+    const lines = val.split('\n');
+    const curIdx = val.slice(0, start).split('\n').length - 1;
+    const targetIdx = curIdx + dir;
+    if (targetIdx < 0 || targetIdx >= lines.length) return;
+    [lines[curIdx], lines[targetIdx]] = [lines[targetIdx], lines[curIdx]];
+    const next = lines.join('\n');
+    const newPos = lines.slice(0, targetIdx).join('\n').length + (targetIdx > 0 ? 1 : 0);
+    applyEdit(next, newPos, newPos);
+  }
+
+  function formatJson() {
+    if (!state.activeKey) return;
+    try {
+      const parsed = JSON.parse(el.codeInput.value);
+      const formatted = JSON.stringify(parsed, null, state.settings.indent === 'tab' ? '\t' : Number(state.settings.indent));
+      applyEdit(formatted, 0, 0);
+      toast('JSON 已格式化', 'success');
+    } catch (e) {
+      toast(`JSON 格式錯誤：${e.message}`, 'error');
+    }
+  }
+
+  function jumpToLine(lineNo, flash = true) {
+    if (!state.activeKey) return;
+    const lines = el.codeInput.value.split('\n');
+    const clamped = Math.max(1, Math.min(lines.length, lineNo));
+    let pos = 0;
+    for (let i = 0; i < clamped - 1; i++) pos += lines[i].length + 1;
+    el.codeInput.focus();
+    el.codeInput.setSelectionRange(pos, pos);
+    const lh = parseFloat(getComputedStyle(el.codeContainer).getPropertyValue('--ed-line-height')) || 22;
+    const targetTop = Math.max(0, (clamped - 1) * lh - el.codeInput.clientHeight * 0.35);
+    el.codeInput.scrollTop = targetTop;
+    updateCursorAndStats();
+    if (flash) {
+      const fl = document.createElement('div');
+      fl.className = 'flash-line';
+      fl.style.top = `${12 + (clamped - 1) * lh - el.codeInput.scrollTop}px`;
+      el.flashLayer.appendChild(fl);
+      setTimeout(() => fl.remove(), 950);
+    }
+  }
+
+  /* =========================================================
+     12. 搜尋與替換 + 跨檔案搜尋
+     ========================================================= */
+  function buildSearchRegex(query, opts) {
+    if (!query) return null;
+    const flags = opts.caseSensitive ? 'g' : 'gi';
+    let pattern = opts.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (opts.wholeWord) pattern = `\\b${pattern}\\b`;
+    return new RegExp(pattern, flags);
+  }
+
+  function openFindBar(showReplace = false) {
+    state.find.open = true;
+    el.findBar.classList.add('open');
+    el.replaceRow.classList.toggle('hidden', !showReplace);
+    const sel = el.codeInput.value.slice(el.codeInput.selectionStart, el.codeInput.selectionEnd);
+    if (sel && !sel.includes('\n')) el.findInput.value = sel;
+    el.findInput.focus();
+    el.findInput.select();
+    runFind(true);
+  }
+
+  function closeFindBar() {
+    state.find.open = false;
+    state.find.matches = [];
+    state.find.activeIdx = -1;
+    el.findBar.classList.remove('open');
+    renderEditor();
+    el.codeInput.focus();
+  }
+
+  function runFind(jump = false) {
+    const q = el.findInput.value;
+    state.find.query = q;
+    el.findError.classList.add('hidden');
+    el.findInput.classList.remove('invalid');
+    state.find.matches = [];
+    state.find.activeIdx = -1;
+
+    if (!q || !state.activeKey) {
+      el.findCount.textContent = '0 / 0';
+      renderEditor();
+      return;
+    }
+
+    let re;
+    try {
+      re = buildSearchRegex(q, state.find);
+    } catch (e) {
+      el.findInput.classList.add('invalid');
+      el.findError.textContent = `無效的正規表示式：${e.message}`;
+      el.findError.classList.remove('hidden');
+      el.findCount.textContent = '0 / 0';
+      return;
+    }
+
+    const text = el.codeInput.value;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m[0].length === 0) { re.lastIndex++; continue; }
+      state.find.matches.push({ start: m.index, end: m.index + m[0].length });
+      if (state.find.matches.length >= 2000) break;
+    }
+
+    if (state.find.matches.length > 0) {
+      state.find.activeIdx = 0;
+      el.findCount.textContent = `1 / ${state.find.matches.length}`;
+      if (jump) scrollToMatch(0);
+    } else {
+      el.findCount.textContent = '0 / 0';
+    }
+    el.codeOutput.innerHTML = highlightWithSearch(text, getLangForKey(state.activeKey));
+  }
+
+  function scrollToMatch(idx) {
+    const m = state.find.matches[idx];
+    if (!m) return;
+    state.find.activeIdx = idx;
+    el.findCount.textContent = `${idx + 1} / ${state.find.matches.length}`;
+    const line = el.codeInput.value.slice(0, m.start).split('\n').length;
+    const lh = parseFloat(getComputedStyle(el.codeContainer).getPropertyValue('--ed-line-height')) || 22;
+    el.codeInput.scrollTop = Math.max(0, (line - 1) * lh - el.codeInput.clientHeight * 0.35);
+    el.codeOutput.innerHTML = highlightWithSearch(el.codeInput.value, getLangForKey(state.activeKey));
+    syncScroll();
+  }
+
+  function stepFind(dir) {
+    if (!state.find.matches.length) { runFind(true); return; }
+    const n = state.find.matches.length;
+    const nextIdx = (state.find.activeIdx + dir + n) % n;
+    scrollToMatch(nextIdx);
+  }
+
+  function replaceCurrent() {
+    if (!state.find.matches.length || state.find.activeIdx < 0) return;
+    const m = state.find.matches[state.find.activeIdx];
+    const val = el.codeInput.value;
+    const rep = el.replaceInput.value;
+    const next = val.slice(0, m.start) + rep + val.slice(m.end);
+    applyEdit(next, m.start, m.start + rep.length);
+  }
+
+  function replaceAll() {
+    const q = el.findInput.value;
+    if (!q || !state.activeKey) return;
+    try {
+      const re = buildSearchRegex(q, state.find);
+      const val = el.codeInput.value;
+      const count = state.find.matches.length;
+      if (!count) return;
+      const next = val.replace(re, el.replaceInput.value);
+      applyEdit(next, 0, 0);
+      toast(`已替換 ${count} 處`, 'success');
+    } catch (e) {
+      toast(`替換失敗：${e.message}`, 'error');
+    }
+  }
+
+  function runGlobalSearch() {
+    const q = el.globalSearchInput.value;
+    if (!q) {
+      el.globalSearchResults.innerHTML = '<div class="tree-empty">請輸入搜尋關鍵字。</div>';
+      return;
+    }
+    let re;
+    try {
+      re = buildSearchRegex(q, state.globalSearch);
+    } catch (e) {
+      el.globalSearchResults.innerHTML = `<div class="tree-empty" style="color:#f87171;">無效的正規表示式：${escHtml(e.message)}</div>`;
+      return;
+    }
+
+    const keys = [
+      ...Object.keys(state.browserFiles).map((p) => makeKey('browser', p)),
+      ...Object.keys(state.localFiles).filter((p) => state.localFiles[p].loaded && !state.localFiles[p].isBinary).map((p) => makeKey('local', p)),
+    ];
+
+    let totalHits = 0;
+    let html = '';
+    for (const key of keys) {
+      const content = getFileContent(key);
+      const lines = content.split('\n');
+      const hits = [];
+      for (let i = 0; i < lines.length; i++) {
+        re.lastIndex = 0;
+        const m = re.exec(lines[i]);
+        if (m) {
+          hits.push({ line: i + 1, text: lines[i], match: m[0], idx: m.index });
+          if (hits.length >= 40) break;
+        }
+      }
+      if (hits.length) {
+        totalHits += hits.length;
+        const { source, path } = parseKey(key);
+        html += `<div class="search-file-group">
+          <div class="search-file-hdr"><span>${escHtml(path)}</span><span style="color:var(--text-muted)">${source === 'browser' ? '瀏覽器' : '本地'} (${hits.length})</span></div>`;
+        for (const h of hits) {
+          const before = escHtml(h.text.slice(0, h.idx).trimStart());
+          const mid = escHtml(h.match);
+          const after = escHtml(h.text.slice(h.idx + h.match.length));
+          html += `<div class="search-hit" data-key="${escHtml(key)}" data-line="${h.line}">
+            <span class="search-hit-ln">${h.line}</span>
+            <span class="search-hit-txt">${before}<mark>${mid}</mark>${after}</span>
+          </div>`;
+        }
+        html += '</div>';
+      }
+    }
+
+    el.globalSearchResults.innerHTML = totalHits
+      ? `<div style="padding:5px 10px;font-size:11px;color:var(--text-muted);border-bottom:1px solid var(--border-subtle);">共找到 ${totalHits} 筆結果</div>` + html
+      : '<div class="tree-empty">找不到符合的結果。</div>';
+
+    el.globalSearchResults.querySelectorAll('.search-hit').forEach((row) => {
+      row.onclick = async () => {
+        await openFile(row.dataset.key);
+        jumpToLine(Number(row.dataset.line), true);
+      };
+    });
+  }
+
+  /* =========================================================
+     13. TAG 書籤標記、跳轉與程式碼符號大綱
+     ========================================================= */
+  function toggleTagAtLine(lineNo) {
+    if (!state.activeKey) return;
+    const idx = state.tags.findIndex((t) => t.key === state.activeKey && t.line === lineNo);
+    if (idx !== -1) {
+      state.tags.splice(idx, 1);
+      toast(`已移除第 ${lineNo} 行 TAG`, 'info', 1800);
+    } else {
+      const preview = (el.codeInput.value.split('\n')[lineNo - 1] || '').trim().slice(0, 28);
+      state.tags.push({
+        id: makeUid(),
+        key: state.activeKey,
+        line: lineNo,
+        label: preview || `第 ${lineNo} 行書籤`,
+        color: 'blue',
+      });
+      toast(`已標記第 ${lineNo} 行 TAG`, 'success', 1800);
+    }
+    schedulePersist();
+    renderGutterAndBars(el.codeInput.value);
+    renderTagsPanel();
+  }
+
+  function jumpTag(dir) {
+    if (!state.activeKey) return;
+    const fileTags = state.tags.filter((t) => t.key === state.activeKey).sort((a, b) => a.line - b.line);
+    if (!fileTags.length) { toast('目前檔案沒有 TAG 標記', 'warn', 2000); return; }
+    const curLine = getCursorLineCol().line;
+    let target;
+    if (dir > 0) target = fileTags.find((t) => t.line > curLine) || fileTags[0];
+    else target = [...fileTags].reverse().find((t) => t.line < curLine) || fileTags[fileTags.length - 1];
+    jumpToLine(target.line, true);
+  }
+
+  function editTagModal(tag) {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
+    wrap.style.gap = '10px';
+    wrap.innerHTML = `<label style="font-size:12px;color:var(--text-muted);">TAG 名稱 / 備註</label>`;
+    const inp = document.createElement('input');
+    inp.className = 'sb-input';
+    inp.style.height = '32px';
+    inp.value = tag.label || '';
+    wrap.appendChild(inp);
+
+    const lblC = document.createElement('label');
+    lblC.style.fontSize = '12px';
+    lblC.style.color = 'var(--text-muted)';
+    lblC.textContent = '顏色標記';
+    wrap.appendChild(lblC);
+
+    let chosenColor = tag.color || 'blue';
+    const colors = [
+      { id: 'blue', hex: '#3b82f6' },
+      { id: 'amber', hex: '#f59e0b' },
+      { id: 'red', hex: '#ef4444' },
+      { id: 'green', hex: '#10b981' },
+    ];
+    const cp = document.createElement('div');
+    cp.className = 'color-picker';
+    colors.forEach((c) => {
+      const s = document.createElement('div');
+      s.className = `color-swatch ${c.id === chosenColor ? 'active' : ''}`;
+      s.style.background = c.hex;
+      s.onclick = () => {
+        chosenColor = c.id;
+        cp.querySelectorAll('.color-swatch').forEach((x) => x.classList.remove('active'));
+        s.classList.add('active');
+      };
+      cp.appendChild(s);
+    });
+    wrap.appendChild(cp);
+
+    openModal({
+      title: `編輯 TAG（第 ${tag.line} 行）`,
+      bodyEl: wrap,
+      buttons: [
+        { label: '取消', onClick: closeModal },
+        {
+          label: '儲存', cls: 'btn-primary',
+          onClick: () => {
+            tag.label = inp.value.trim() || `第 ${tag.line} 行書籤`;
+            tag.color = chosenColor;
+            schedulePersist();
+            renderGutterAndBars(el.codeInput.value);
+            renderTagsPanel();
+            closeModal();
+          },
+        },
+      ],
+    });
+    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  }
+
+  function extractSymbols(text, lang) {
+    const out = [];
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (/\b(TODO|FIXME|NOTE)\b/.test(l)) {
+        out.push({ line: i + 1, label: l.trim().slice(0, 42), kind: '註解', color: 'amber' });
+        continue;
+      }
+      if (lang === 'markdown') {
+        const m = /^(#{1,4})\s+(.+)/.exec(l);
+        if (m) out.push({ line: i + 1, label: m[2].trim(), kind: `H${m[1].length}`, color: 'blue' });
+      } else if (lang === 'html') {
+        const m = /id=["']([^"']+)["']/.exec(l);
+        if (m) out.push({ line: i + 1, label: `#${m[1]}`, kind: 'ID', color: 'green' });
+      } else if (lang === 'javascript' || lang === 'clike' || lang === 'python') {
+        const fm = /^\s*(?:export\s+)?(?:async\s+)?(?:function|def|class)\s+([a-zA-Z_$][a-zA-Z0-9_$]*)/.exec(l);
+        if (fm) out.push({ line: i + 1, label: fm[1], kind: '符號', color: 'blue' });
+      }
+    }
+    return out.slice(0, 80);
+  }
+
+  function renderTagsPanel() {
+    let html = '';
+    const curTags = state.tags.filter((t) => t.key === state.activeKey).sort((a, b) => a.line - b.line);
+    const otherTags = state.tags.filter((t) => t.key !== state.activeKey).sort((a, b) => a.key.localeCompare(b.key) || a.line - b.line);
+
+    html += `<div class="tag-group-title"><span>目前檔案 TAG</span><span>${curTags.length}</span></div>`;
+    if (!curTags.length) {
+      html += `<div class="tree-empty">點擊行號或按 Ctrl+M 標記 TAG。</div>`;
+    } else {
+      for (const t of curTags) {
+        html += `<div class="tag-item" data-tag-jump="${escHtml(t.id)}">
+          <span class="tag-dot ${t.color}"></span>
+          <div class="tag-info">
+            <div class="tag-label">${escHtml(t.label)}</div>
+            <div class="tag-sub">第 ${t.line} 行</div>
+          </div>
+          <div class="tag-item-actions">
+            <button class="mini-btn" data-tag-edit="${escHtml(t.id)}" title="編輯備註">✎</button>
+            <button class="mini-btn" data-tag-del="${escHtml(t.id)}" title="刪除">×</button>
+          </div>
+        </div>`;
+      }
+    }
+
+    if (otherTags.length) {
+      html += `<div class="tag-group-title"><span>其他檔案 TAG</span><span>${otherTags.length}</span></div>`;
+      for (const t of otherTags) {
+        html += `<div class="tag-item" data-tag-jump="${escHtml(t.id)}">
+          <span class="tag-dot ${t.color}"></span>
+          <div class="tag-info">
+            <div class="tag-label">${escHtml(t.label)}</div>
+            <div class="tag-sub">${escHtml(parseKey(t.key).path)} : ${t.line}</div>
+          </div>
+          <div class="tag-item-actions">
+            <button class="mini-btn" data-tag-del="${escHtml(t.id)}" title="刪除">×</button>
+          </div>
+        </div>`;
+      }
+    }
+
+    if (state.activeKey) {
+      const syms = extractSymbols(getFileContent(state.activeKey), getLangForKey(state.activeKey));
+      html += `<div class="tag-group-title"><span>自動偵測符號與 TODO</span><span>${syms.length}</span></div>`;
+      if (!syms.length) html += `<div class="tree-empty">未偵測到函數、標題或 TODO 註解。</div>`;
+      for (const s of syms) {
+        html += `<div class="tag-item" data-sym-line="${s.line}">
+          <span class="tag-dot ${s.color}"></span>
+          <div class="tag-info">
+            <div class="tag-label">${escHtml(s.label)}</div>
+            <div class="tag-sub">${escHtml(s.kind)} · 第 ${s.line} 行</div>
+          </div>
+        </div>`;
+      }
+    }
+
+    el.tagsPanelContent.innerHTML = html;
+
+    el.tagsPanelContent.querySelectorAll('[data-tag-jump]').forEach((row) => {
+      row.onclick = async (e) => {
+        if (e.target.closest('button')) return;
+        const t = state.tags.find((x) => x.id === row.dataset.tagJump);
+        if (!t) return;
+        await openFile(t.key);
+        jumpToLine(t.line, true);
+      };
+    });
+    el.tagsPanelContent.querySelectorAll('[data-tag-edit]').forEach((btn) => {
+      btn.onclick = () => {
+        const t = state.tags.find((x) => x.id === btn.dataset.tagEdit);
+        if (t) editTagModal(t);
+      };
+    });
+    el.tagsPanelContent.querySelectorAll('[data-tag-del]').forEach((btn) => {
+      btn.onclick = () => {
+        state.tags = state.tags.filter((x) => x.id !== btn.dataset.tagDel);
+        schedulePersist();
+        renderGutterAndBars(el.codeInput.value);
+        renderTagsPanel();
+      };
+    });
+    el.tagsPanelContent.querySelectorAll('[data-sym-line]').forEach((row) => {
+      row.onclick = () => jumpToLine(Number(row.dataset.symLine), true);
+    });
+  }
+
+  /* =========================================================
+     14. 檔案樹與多檔分頁渲染
+     ========================================================= */
+  function buildTree(paths, folders) {
+    const root = { dirs: new Map(), files: [] };
+    const ensureDir = (dirPath) => {
+      if (!dirPath) return root;
+      const parts = dirPath.split('/');
+      let node = root;
+      let acc = '';
+      for (const part of parts) {
+        acc = acc ? `${acc}/${part}` : part;
+        if (!node.dirs.has(part)) node.dirs.set(part, { name: part, path: acc, dirs: new Map(), files: [] });
+        node = node.dirs.get(part);
+      }
+      return node;
+    };
+    folders.forEach((f) => ensureDir(f));
+    paths.forEach((p) => {
+      const parent = ensureDir(getParentDir(p));
+      parent.files.push(p);
+    });
+    return root;
+  }
+
+  function renderTreeNode(container, node, source, depth, filter) {
+    const dirList = [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name));
+    for (const d of dirList) {
+      const dirKey = `${source}:dir:${d.path}`;
+      const isOpen = filter ? true : !state.collapsedDirs.has(dirKey);
+      const row = document.createElement('div');
+      row.className = 'tree-row';
+      row.style.paddingLeft = `${8 + depth * 14}px`;
+      row.innerHTML = `<span class="tr-chev ${isOpen ? 'open' : ''}">▸</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" style="margin-left:3px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span class="tr-name">${escHtml(d.name)}</span>`;
+      row.onclick = () => {
+        if (state.collapsedDirs.has(dirKey)) state.collapsedDirs.delete(dirKey);
+        else state.collapsedDirs.add(dirKey);
+        renderExplorer();
+      };
+      container.appendChild(row);
+      if (isOpen) renderTreeNode(container, d, source, depth + 1, filter);
+    }
+
+    const fileList = [...node.files].sort((a, b) => a.localeCompare(b));
+    for (const path of fileList) {
+      const key = makeKey(source, path);
+      const meta = source === 'browser' ? state.browserFiles[path] : state.localFiles[path];
+      const row = document.createElement('div');
+      row.className = `tree-row ${state.activeKey === key ? 'active' : ''}`;
+      row.style.paddingLeft = `${22 + depth * 14}px`;
+      const isDirty = state.dirty.has(key);
+      const binBadge = meta && meta.isBinary ? '<span class="tr-ext-badge">[二進位]</span>' : '';
+      row.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        <span class="tr-name" title="${escHtml(path)}">${escHtml(getBaseName(path))}${binBadge}</span>
+        ${isDirty ? '<span class="tr-dirty"></span>' : ''}
+        <div class="tr-actions">
+          ${source === 'local' && !meta.isBinary ? '<button class="mini-btn act-copy" title="複製至瀏覽器保存">⇄</button>' : ''}
+          ${source === 'browser' ? '<button class="mini-btn act-ren" title="重新命名">✎</button><button class="mini-btn act-del" title="刪除">×</button>' : ''}
+        </div>`;
+      row.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        openFile(key);
+      };
+      const btnRen = row.querySelector('.act-ren');
+      if (btnRen) btnRen.onclick = () => renameBrowserFile(path);
+      const btnDel = row.querySelector('.act-del');
+      if (btnDel) btnDel.onclick = () => deleteBrowserFile(path);
+      const btnCopy = row.querySelector('.act-copy');
+      if (btnCopy) btnCopy.onclick = () => copyLocalToBrowser(path);
+      container.appendChild(row);
+    }
+  }
+
+  function renderExplorer() {
+    const filter = el.fileFilterInput.value.trim().toLowerCase();
+
+    // 瀏覽器內部保存
+    const bPaths = Object.keys(state.browserFiles).filter((p) => !filter || p.toLowerCase().includes(filter));
+    const bBytes = Object.values(state.browserFiles).reduce((acc, f) => acc + getByteLength(f.content), 0);
+    el.browserMeta.textContent = `${Object.keys(state.browserFiles).length} 檔 · ${formatBytes(bBytes)}`;
+    el.browserTree.innerHTML = '';
+    if (!bPaths.length && !state.browserFolders.length) {
+      el.browserTree.innerHTML = '<div class="tree-empty">尚無符合的檔案。</div>';
+    } else {
+      const bTree = buildTree(bPaths, filter ? [] : state.browserFolders);
+      renderTreeNode(el.browserTree, bTree, 'browser', 0, filter);
+    }
+
+    // 本地目錄掛載
+    const lPaths = Object.keys(state.localFiles).filter((p) => !filter || p.toLowerCase().includes(filter));
+    if (state.localMode === 'none') {
+      el.localTitle.textContent = '本地目錄掛載';
+      el.localMeta.textContent = '未掛載';
+      el.btnLocalDisconnect.classList.add('hidden');
+      el.localTree.innerHTML = '<div class="tree-empty">點擊上方「掛載目錄」可自動列出本地資料夾與檔案，或直接拖曳檔案至此區匯入瀏覽器保存。</div>';
+    } else {
+      el.localTitle.textContent = state.localRootName || '本地目錄';
+      el.localMeta.textContent = `${Object.keys(state.localFiles).length} 檔`;
+      el.btnLocalDisconnect.classList.remove('hidden');
+      el.localTree.innerHTML = '';
+      if (!lPaths.length) el.localTree.innerHTML = '<div class="tree-empty">目錄中沒有符合篩選的檔案。</div>';
+      else renderTreeNode(el.localTree, buildTree(lPaths, filter ? [] : state.localFolders), 'local', 0, filter);
+    }
+  }
+
+  function renderTabs() {
+    el.tabbar.innerHTML = '';
+    for (const key of state.openTabs) {
+      const { source, path } = parseKey(key);
+      const tab = document.createElement('div');
+      tab.className = `tab-item ${state.activeKey === key ? 'active' : ''}`;
+      tab.title = `${source === 'browser' ? '瀏覽器' : '本地'}：${path}`;
+      tab.innerHTML = `<span class="tab-name">${escHtml(getBaseName(path))}</span>
+        ${state.dirty.has(key) ? '<span class="tab-dot"></span>' : ''}
+        <button class="tab-close" title="關閉分頁">×</button>`;
+      tab.onclick = (e) => {
+        if (e.target.closest('.tab-close')) { closeTab(key); return; }
+        openFile(key);
+      };
+      el.tabbar.appendChild(tab);
+    }
+  }
+
+  /* =========================================================
+     15. 開啟、關閉、儲存與 CRUD 操作
+     ========================================================= */
+  async function openFile(key) {
+    const { source, path } = parseKey(key);
+    const meta = getFileMeta(key);
+    if (!meta) return;
+    if (meta.isBinary) {
+      toast('此檔案為二進位格式，不支援文字編輯。', 'warn');
+      return;
+    }
+    if (source === 'local' && !meta.loaded && meta.handle) {
+      try {
+        const file = await meta.handle.getFile();
+        meta.content = await file.text();
+        meta.loaded = true;
+      } catch (e) {
+        toast(`讀取本地檔案失敗：${e.message}`, 'error');
+        return;
+      }
+    }
+    if (!state.openTabs.includes(key)) state.openTabs.push(key);
+    state.activeKey = key;
+    if (!(key in state.buffers)) state.buffers[key] = meta.content || '';
+    ensureHistory(key);
+    schedulePersist();
+    renderTabs();
+    renderExplorer();
+    renderEditor();
+    renderTagsPanel();
+    if (state.previewOpen) updatePreview();
+  }
+
+  async function closeTab(key) {
+    if (state.dirty.has(key)) {
+      const ok = await showConfirmModal('未儲存的變更', `檔案「${parseKey(key).path}」尚未儲存，確定要關閉嗎？`, '直接關閉', true);
+      if (!ok) return;
+      state.dirty.delete(key);
+    }
+    delete state.buffers[key];
+    state.openTabs = state.openTabs.filter((k) => k !== key);
+    if (state.activeKey === key) state.activeKey = state.openTabs[state.openTabs.length - 1] || null;
+    schedulePersist();
+    renderTabs();
+    renderExplorer();
+    renderEditor();
+    renderTagsPanel();
+  }
+
+  async function saveFile(key) {
+    if (!key) return;
+    const { source, path } = parseKey(key);
+    const content = getFileContent(key);
+    if (source === 'browser') {
+      state.browserFiles[path] = { path, content, updatedAt: Date.now() };
+      state.dirty.delete(key);
+      schedulePersist();
+      toast(`已儲存至瀏覽器：${getBaseName(path)}`, 'success', 1800);
+    } else {
+      const meta = state.localFiles[path];
+      if (meta && meta.handle && typeof meta.handle.createWritable === 'function') {
+        try {
+          const writable = await meta.handle.createWritable();
+          await writable.write(content);
+          await writable.close();
+          meta.content = content;
+          state.dirty.delete(key);
+          toast(`已寫回本地檔案：${getBaseName(path)}`, 'success', 2000);
+        } catch (e) {
+          toast(`寫入本地檔案失敗，改為下載：${e.message}`, 'warn');
+          downloadBlob(getBaseName(path), content);
+        }
+      } else {
+        meta.content = content;
+        state.dirty.delete(key);
+        downloadBlob(getBaseName(path), content);
+        toast(`已下載更新檔案：${getBaseName(path)}`, 'success', 2200);
+      }
+    }
+    renderTabs();
+    renderExplorer();
+    updateCursorAndStats();
+  }
+
+  async function saveAll() {
+    const keys = [...state.dirty];
+    if (!keys.length) { toast('所有檔案皆已儲存', 'info', 1500); return; }
+    for (const k of keys) await saveFile(k);
+  }
+
+  function downloadBlob(filename, data, mime = 'text/plain;charset=utf-8') {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function createBrowserFile() {
+    const raw = await showPromptModal('新增瀏覽器檔案', '請輸入檔案路徑（例如 src/utils.js）', '', 'new-file.js');
+    const path = normalizePath(raw);
+    if (!path) return;
+    if (state.browserFiles[path]) { toast('檔案已存在', 'warn'); return; }
+    state.browserFiles[path] = { path, content: '', updatedAt: Date.now() };
+    const parent = getParentDir(path);
+    if (parent && !state.browserFolders.includes(parent)) state.browserFolders.push(parent);
+    schedulePersist();
+    await openFile(makeKey('browser', path));
+    toast(`已建立：${path}`, 'success');
+  }
+
+  async function createBrowserFolder() {
+    const raw = await showPromptModal('新增資料夾', '請輸入資料夾路徑（例如 components）', '', 'folder');
+    const path = normalizePath(raw);
+    if (!path) return;
+    if (!state.browserFolders.includes(path)) state.browserFolders.push(path);
+    schedulePersist();
+    renderExplorer();
+    toast(`已建立資料夾：${path}`, 'success');
+  }
+
+  async function renameBrowserFile(oldPath) {
+    const raw = await showPromptModal('重新命名檔案', '請輸入新的檔案路徑', oldPath);
+    const newPath = normalizePath(raw);
+    if (!newPath || newPath === oldPath) return;
+    if (state.browserFiles[newPath]) { toast('目標檔名已存在', 'warn'); return; }
+    const oldKey = makeKey('browser', oldPath);
+    const newKey = makeKey('browser', newPath);
+    state.browserFiles[newPath] = { ...state.browserFiles[oldPath], path: newPath, updatedAt: Date.now() };
+    delete state.browserFiles[oldPath];
+    if (oldKey in state.buffers) { state.buffers[newKey] = state.buffers[oldKey]; delete state.buffers[oldKey]; }
+    if (state.dirty.has(oldKey)) { state.dirty.delete(oldKey); state.dirty.add(newKey); }
+    state.openTabs = state.openTabs.map((k) => (k === oldKey ? newKey : k));
+    if (state.activeKey === oldKey) state.activeKey = newKey;
+    state.tags.forEach((t) => { if (t.key === oldKey) t.key = newKey; });
+    schedulePersist();
+    renderTabs(); renderExplorer(); renderTagsPanel(); renderEditor();
+    toast(`已重新命名為 ${newPath}`, 'success');
+  }
+
+  async function deleteBrowserFile(path) {
+    const ok = await showConfirmModal('刪除檔案', `確定要從瀏覽器保存中刪除「${path}」嗎？`, '刪除', true);
+    if (!ok) return;
+    const key = makeKey('browser', path);
+    delete state.browserFiles[path];
+    delete state.buffers[key];
+    state.dirty.delete(key);
+    state.openTabs = state.openTabs.filter((k) => k !== key);
+    state.tags = state.tags.filter((t) => t.key !== key);
+    if (state.activeKey === key) state.activeKey = state.openTabs[0] || null;
+    schedulePersist();
+    renderTabs(); renderExplorer(); renderTagsPanel(); renderEditor();
+    toast(`已刪除：${path}`, 'info');
+  }
+
+  async function copyLocalToBrowser(localPath) {
+    const key = makeKey('local', localPath);
+    const meta = state.localFiles[localPath];
+    if (!meta) return;
+    let content = getFileContent(key);
+    if (!meta.loaded && meta.handle) {
+      content = await (await meta.handle.getFile()).text();
+    }
+    const targetPath = state.browserFiles[localPath] ? `imported/${localPath}` : localPath;
+    state.browserFiles[targetPath] = { path: targetPath, content, updatedAt: Date.now() };
+    schedulePersist();
+    renderExplorer();
+    toast(`已複製至瀏覽器保存：${targetPath}`, 'success');
+  }
+
+  /* =========================================================
+     16. 本地目錄掛載 (File System Access API + 自動 Fallback)
+     ========================================================= */
+  async function scanDirHandle(dirHandle, prefix = '') {
+    for await (const [name, handle] of dirHandle.entries()) {
+      if (IGNORE_DIRS.has(name)) continue;
+      const rel = prefix ? `${prefix}/${name}` : name;
+      if (handle.kind === 'directory') {
+        state.localFolders.push(rel);
+        await scanDirHandle(handle, rel);
+      } else {
+        state.localFiles[rel] = {
+          path: rel, handle, content: '', loaded: false,
+          isBinary: isBinaryName(name),
+        };
+      }
+    }
+  }
+
+  async function mountLocalDirectory() {
+    if (typeof window.showDirectoryPicker === 'function') {
+      try {
+        let dirHandle;
+        try {
+          dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+          dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+        }
+        state.localRootHandle = dirHandle;
+        state.localRootName = dirHandle.name;
+        state.localMode = 'fsa';
+        state.localFiles = {};
+        state.localFolders = [];
+        await scanDirHandle(dirHandle);
+        renderExplorer();
+        toast(`已掛載目錄「${dirHandle.name}」（共 ${Object.keys(state.localFiles).length} 檔）`, 'success');
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        toast('此環境不允許直接掛載目錄，已自動切換為相容載入模式。', 'warn', 4000);
+      }
+    } else {
+      toast('此瀏覽器不支援直接目錄掛載，已切換為相容資料夾載入模式。', 'warn', 4000);
+    }
+    $('hiddenDirInput').value = '';
+    $('hiddenDirInput').click();
+  }
+
+  async function rescanLocalDirectory() {
+    if (state.localMode === 'fsa' && state.localRootHandle) {
+      state.localFiles = {};
+      state.localFolders = [];
+      await scanDirHandle(state.localRootHandle);
+      renderExplorer();
+      toast('已重新掃描本地目錄', 'success');
+    } else {
+      mountLocalDirectory();
+    }
+  }
+
+  function disconnectLocalDirectory() {
+    state.localRootHandle = null;
+    state.localRootName = '';
+    state.localMode = 'none';
+    state.localFiles = {};
+    state.localFolders = [];
+    state.openTabs = state.openTabs.filter((k) => k.startsWith('browser:'));
+    if (state.activeKey && state.activeKey.startsWith('local:')) state.activeKey = state.openTabs[0] || null;
+    renderTabs(); renderExplorer(); renderEditor();
+    toast('已中斷本地目錄掛載', 'info');
+  }
+
+  $('hiddenDirInput').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    state.localFiles = {};
+    state.localFolders = [];
+    state.localMode = 'fallback';
+    const firstRel = files[0].webkitRelativePath || files[0].name;
+    state.localRootName = firstRel.includes('/') ? firstRel.split('/')[0] : '已載入目錄';
+    for (const f of files) {
+      const rel = f.webkitRelativePath || f.name;
+      const parts = rel.split('/');
+      if (parts.some((pt) => IGNORE_DIRS.has(pt))) continue;
+      const isBin = isBinaryName(f.name);
+      state.localFiles[rel] = {
+        path: rel,
+        content: isBin ? '' : await f.text(),
+        loaded: !isBin,
+        isBinary: isBin,
+        handle: null,
+      };
+    }
+    renderExplorer();
+    toast(`已載入 ${Object.keys(state.localFiles).length} 個檔案（相容模式）`, 'success');
+  });
+
+  function openLocalSingleFiles() {
+    $('hiddenFileInput').value = '';
+    $('hiddenFileInput').click();
+  }
+
+  $('hiddenFileInput').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    await importFilesToBrowser(files);
+  });
+
+  async function importFilesToBrowser(files) {
+    let lastKey = null;
+    for (const f of files) {
+      if (isBinaryName(f.name)) continue;
+      const content = await f.text();
+      const path = normalizePath(f.name);
+      state.browserFiles[path] = { path, content, updatedAt: Date.now() };
+      lastKey = makeKey('browser', path);
+    }
+    schedulePersist();
+    renderExplorer();
+    if (lastKey) await openFile(lastKey);
+    toast(`已匯入 ${files.length} 個檔案至瀏覽器保存`, 'success');
+  }
+
+  /* =========================================================
+     17. 純 JS CRC32 + STORE 方法 ZIP 壓縮產生器 (零相依)
+     ========================================================= */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function createZipBlob(filesMap) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for (const [path, obj] of Object.entries(filesMap)) {
+      const nameBytes = enc.encode(path);
+      const dataBytes = enc.encode(obj.content || '');
+      const crc = crc32(dataBytes);
+
+      // Local File Header (30 bytes + name)
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true);
+      lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true); // UTF-8
+      lh.setUint16(8, 0, true); // STORE
+      lh.setUint32(14, crc, true);
+      lh.setUint32(18, dataBytes.length, true);
+      lh.setUint32(22, dataBytes.length, true);
+      lh.setUint16(26, nameBytes.length, true);
+      parts.push(new Uint8Array(lh.buffer), nameBytes, dataBytes);
+
+      // Central Directory Header (46 bytes + name)
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true);
+      ch.setUint16(4, 20, true);
+      ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true);
+      ch.setUint16(10, 0, true);
+      ch.setUint32(16, crc, true);
+      ch.setUint32(20, dataBytes.length, true);
+      ch.setUint32(24, dataBytes.length, true);
+      ch.setUint16(28, nameBytes.length, true);
+      ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), nameBytes);
+
+      offset += 30 + nameBytes.length + dataBytes.length;
+    }
+
+    const centralSize = central.reduce((a, b) => a + b.length, 0);
+    const eocd = new DataView(new ArrayBuffer(22));
+    const count = Object.keys(filesMap).length;
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, count, true);
+    eocd.setUint16(10, count, true);
+    eocd.setUint32(12, centralSize, true);
+    eocd.setUint32(16, offset, true);
+
+    return new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: 'application/zip' });
+  }
+
+  /* =========================================================
+     18. 備份 / 匯出 / 匯入 Modal
+     ========================================================= */
+  function openBackupModal() {
+    const fileCount = Object.keys(state.browserFiles).length;
+    const tagCount = state.tags.length;
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
+    wrap.style.gap = '10px';
+    wrap.innerHTML = `
+      <div class="backup-card">
+        <h4>匯出瀏覽器內部保存（目前 ${fileCount} 檔 · ${tagCount} 個 TAG）</h4>
+        <p>可下載包含所有檔案、資料夾與 TAG 的 JSON 備份，或直接打包為真實的 ZIP 壓縮檔。</p>
+        <div class="backup-actions">
+          <button class="btn btn-primary" id="bkExportJson">匯出 JSON 備份</button>
+          <button class="btn btn-secondary" id="bkExportZip">匯出 ZIP 壓縮檔</button>
+        </div>
+      </div>
+      <div class="backup-card">
+        <h4>匯入備份或本地檔案</h4>
+        <p>選擇先前匯出的 JSON 備份（支援合併或覆蓋還原），或直接批次匯入本地程式碼檔案至瀏覽器。</p>
+        <div class="backup-actions">
+          <button class="btn btn-primary" id="bkImportJson">匯入 JSON 備份</button>
+          <button class="btn btn-secondary" id="bkImportFiles">匯入多個本地檔案</button>
+        </div>
+      </div>
+      <div class="backup-card">
+        <h4>危險操作</h4>
+        <p>清空瀏覽器內所有保存的檔案、資料夾與 TAG 標記（不影響本地硬碟檔案）。</p>
+        <div class="backup-actions">
+          <button class="btn btn-danger" id="bkClearAll">清空瀏覽器暫存</button>
+        </div>
+      </div>`;
+
+    openModal({
+      title: '瀏覽器保存：匯出 / 匯入 / 備份',
+      bodyEl: wrap,
+      buttons: [{ label: '關閉', onClick: closeModal }],
+    });
+
+    wrap.querySelector('#bkExportJson').onclick = () => {
+      const payload = {
+        app: 'CodeLite',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        browserFiles: state.browserFiles,
+        browserFolders: state.browserFolders,
+        tags: state.tags,
+        settings: state.settings,
+      };
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(`codelite-backup-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      toast('已匯出 JSON 備份', 'success');
+    };
+
+    wrap.querySelector('#bkExportZip').onclick = () => {
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(`codelite-workspace-${stamp}.zip`, createZipBlob(state.browserFiles), 'application/zip');
+      toast('已匯出 ZIP 壓縮檔', 'success');
+    };
+
+    wrap.querySelector('#bkImportJson').onclick = () => {
+      $('hiddenImportJsonInput').value = '';
+      $('hiddenImportJsonInput').click();
+    };
+
+    wrap.querySelector('#bkImportFiles').onclick = () => {
+      $('hiddenImportFilesInput').value = '';
+      $('hiddenImportFilesInput').click();
+    };
+
+    wrap.querySelector('#bkClearAll').onclick = async () => {
+      const ok = await showConfirmModal('清空確認', '確定要清空所有瀏覽器內部保存的檔案與 TAG 嗎？此動作無法復原。', '確定清空', true);
+      if (!ok) return;
+      state.browserFiles = {};
+      state.browserFolders = [];
+      state.tags = [];
+      state.openTabs = state.openTabs.filter((k) => !k.startsWith('browser:'));
+      state.dirty.forEach((k) => { if (k.startsWith('browser:')) state.dirty.delete(k); });
+      if (state.activeKey && state.activeKey.startsWith('browser:')) state.activeKey = state.openTabs[0] || null;
+      schedulePersist();
+      renderTabs(); renderExplorer(); renderTagsPanel(); renderEditor();
+      toast('已清空瀏覽器暫存', 'info');
+    };
+  }
+
+  $('hiddenImportJsonInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data.browserFiles || typeof data.browserFiles !== 'object') throw new Error('檔案格式不符');
+      const fc = Object.keys(data.browserFiles).length;
+      const tc = Array.isArray(data.tags) ? data.tags.length : 0;
+      const dt = data.exportedAt ? new Date(data.exportedAt).toLocaleString('zh-TW') : '未知時間';
+
+      const msg = document.createElement('div');
+      msg.innerHTML = `<p style="margin:0 0 8px;">備份摘要：<b>${fc}</b> 個檔案、<b>${tc}</b> 個 TAG（匯出時間：${escHtml(dt)}）</p><p style="margin:0;color:var(--text-muted);font-size:12px;">請選擇匯入方式：</p>`;
+      openModal({
+        title: '確認匯入 JSON 備份',
+        bodyEl: msg,
+        buttons: [
+          { label: '取消', onClick: closeModal },
+          {
+            label: '合併匯入', cls: 'btn-secondary',
+            onClick: () => {
+              Object.assign(state.browserFiles, data.browserFiles);
+              if (Array.isArray(data.browserFolders)) {
+                state.browserFolders = [...new Set([...state.browserFolders, ...data.browserFolders])];
+              }
+              if (Array.isArray(data.tags)) state.tags.push(...data.tags);
+              schedulePersist(); renderExplorer(); renderTagsPanel(); closeModal();
+              toast(`已合併匯入 ${fc} 個檔案`, 'success');
+            },
+          },
+          {
+            label: '覆蓋全部還原', cls: 'btn-danger',
+            onClick: () => {
+              state.browserFiles = data.browserFiles;
+              state.browserFolders = Array.isArray(data.browserFolders) ? data.browserFolders : [];
+              state.tags = Array.isArray(data.tags) ? data.tags : [];
+              state.openTabs = Object.keys(state.browserFiles).slice(0, 3).map((p) => makeKey('browser', p));
+              state.activeKey = state.openTabs[0] || null;
+              state.buffers = {}; state.dirty.clear();
+              schedulePersist(); renderTabs(); renderExplorer(); renderTagsPanel(); renderEditor(); closeModal();
+              toast(`已覆蓋還原 ${fc} 個檔案`, 'success');
+            },
+          },
+        ],
+      });
+    } catch (err) {
+      toast(`匯入失敗：${err.message}`, 'error');
+    }
+  });
+
+  $('hiddenImportFilesInput').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    if (files.length) {
+      await importFilesToBrowser(files);
+      closeModal();
+    }
+  });
+
+  /* =========================================================
+     19. HTML / Markdown 即時預覽
+     ========================================================= */
+  function renderSimpleMarkdown(md) {
+    let html = escHtml(md);
+    html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+    html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+    html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
+    html = html.replace(/\n\n/g, '<br><br>');
+    return html;
+  }
+
+  function updatePreview() {
+    if (!state.activeKey) return;
+    const lang = getLangForKey(state.activeKey);
+    const content = getFileContent(state.activeKey);
+    if (lang === 'markdown') {
+      el.previewTitle.textContent = `Markdown 預覽：${getBaseName(parseKey(state.activeKey).path)}`;
+      el.previewIframe.classList.add('hidden');
+      el.previewMd.classList.remove('hidden');
+      el.previewMd.innerHTML = renderSimpleMarkdown(content);
+    } else {
+      el.previewTitle.textContent = `HTML 預覽：${getBaseName(parseKey(state.activeKey).path)}`;
+      el.previewMd.classList.add('hidden');
+      el.previewIframe.classList.remove('hidden');
+      el.previewIframe.srcdoc = content;
+    }
+  }
+
+  function togglePreview() {
+    state.previewOpen = !state.previewOpen;
+    el.previewPane.classList.toggle('open', state.previewOpen);
+    $('btnPreview').classList.toggle('active', state.previewOpen);
+    if (state.previewOpen) updatePreview();
+  }
+
+  /* =========================================================
+     20. 事件綁定
+     ========================================================= */
+  // 編輯器輸入與同步
+  el.codeInput.addEventListener('input', () => {
+    if (!state.activeKey) return;
+    const val = el.codeInput.value;
+    state.buffers[state.activeKey] = val;
+    if (!state.dirty.has(state.activeKey)) {
+      state.dirty.add(state.activeKey);
+      renderTabs();
+      renderExplorer();
+    }
+    pushHistory(state.activeKey, val, el.codeInput.selectionStart, el.codeInput.selectionEnd, false);
+    if (state.find.open) runFind(false);
+    else el.codeOutput.innerHTML = highlightWithSearch(val, getLangForKey(state.activeKey));
+    renderGutterAndBars(val);
+    updateCursorAndStats();
+    if (state.previewOpen) updatePreview();
+  });
+
+  el.codeInput.addEventListener('scroll', syncScroll);
+  el.codeInput.addEventListener('click', updateCursorAndStats);
+  el.codeInput.addEventListener('keyup', (e) => {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(e.key)) {
+      updateCursorAndStats();
+    }
+  });
+
+  // 自動配對、自動縮排、編輯器快捷鍵
+  const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
+  el.codeInput.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (e.key === 'Tab') { e.preventDefault(); handleTab(e.shiftKey); return; }
+    if (e.key === 'Enter' && !mod) {
+      const val = el.codeInput.value;
+      const pos = el.codeInput.selectionStart;
+      const lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+      const curLine = val.slice(lineStart, pos);
+      const baseIndent = (curLine.match(/^\s*/) || [''])[0];
+      const extra = /[\{\[\(:]\s*$/.test(curLine) ? getIndentStr() : '';
+      if (baseIndent || extra) {
+        e.preventDefault();
+        const ins = '\n' + baseIndent + extra;
+        applyEdit(val.slice(0, pos) + ins + val.slice(el.codeInput.selectionEnd), pos + ins.length, pos + ins.length);
+      }
+      return;
+    }
+    if (PAIRS[e.key] && !mod && !e.altKey) {
+      const val = el.codeInput.value;
+      const start = el.codeInput.selectionStart;
+      const end = el.codeInput.selectionEnd;
+      if (start !== end) {
+        e.preventDefault();
+        const wrapped = e.key + val.slice(start, end) + PAIRS[e.key];
+        applyEdit(val.slice(0, start) + wrapped + val.slice(end), start + 1, end + 1);
+        return;
+      }
+      e.preventDefault();
+      applyEdit(val.slice(0, start) + e.key + PAIRS[e.key] + val.slice(end), start + 1, start + 1);
+      return;
+    }
+    if ([')',']','}'].includes(e.key) && el.codeInput.value[el.codeInput.selectionStart] === e.key) {
+      e.preventDefault();
+      const p = el.codeInput.selectionStart + 1;
+      el.codeInput.setSelectionRange(p, p);
+      return;
+    }
+    if (e.altKey && e.shiftKey && e.key === 'ArrowDown') { e.preventDefault(); duplicateLine(); return; }
+    if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); moveLine(-1); return; }
+    if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); moveLine(1); return; }
+    if (mod && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); deleteLine(); return; }
+  });
+
+  // 全域快捷鍵
+  window.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); e.shiftKey ? saveAll() : saveFile(state.activeKey); }
+    else if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); openFindBar(false); }
+    else if (mod && e.key.toLowerCase() === 'h') { e.preventDefault(); openFindBar(true); }
+    else if (mod && e.key.toLowerCase() === 'm') { e.preventDefault(); toggleTagAtLine(getCursorLineCol().line); }
+    else if (mod && e.key === '/') { e.preventDefault(); toggleComment(); }
+    else if (mod && e.key.toLowerCase() === 'g') {
+      e.preventDefault();
+      showPromptModal('跳至指定行', '請輸入行號：', String(getCursorLineCol().line)).then((v) => {
+        const n = parseInt(v, 10);
+        if (n > 0) jumpToLine(n, true);
+      });
+    } else if (mod && e.key.toLowerCase() === 'b') {
+      e.preventDefault(); state.settings.sidebarOpen = !state.settings.sidebarOpen; applySettings(); schedulePersist();
+    } else if (e.key === 'F2') { e.preventDefault(); jumpTag(e.shiftKey ? -1 : 1); }
+    else if (e.altKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault(); state.settings.wrap = !state.settings.wrap; applySettings(); schedulePersist();
+    } else if (e.key === 'Escape' && state.find.open) { closeFindBar(); }
+  });
+
+  // 點擊行號直接切換 TAG
+  el.gutterInner.addEventListener('click', (e) => {
+    const row = e.target.closest('.g-line');
+    if (row) toggleTagAtLine(Number(row.dataset.line));
+  });
+
+  // 側邊欄頁籤切換
+  document.querySelectorAll('.sb-tab').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('.sb-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.sb-pane').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      $(`pane-${btn.dataset.tab}`).classList.add('active');
+      if (btn.dataset.tab === 'tags') renderTagsPanel();
+    };
+  });
+
+  // 側邊欄寬度拖曳調整
+  let resizing = false;
+  el.sidebarResizer.addEventListener('mousedown', () => { resizing = true; el.sidebarResizer.classList.add('dragging'); });
+  window.addEventListener('mousemove', (e) => {
+    if (!resizing) return;
+    const w = Math.max(180, Math.min(500, e.clientX));
+    state.settings.sidebarWidth = w;
+    el.sidebar.style.width = `${w}px`;
+  });
+  window.addEventListener('mouseup', () => {
+    if (resizing) { resizing = false; el.sidebarResizer.classList.remove('dragging'); schedulePersist(); }
+  });
+
+  // 拖曳檔案匯入瀏覽器保存
+  el.browserSection.addEventListener('dragover', (e) => { e.preventDefault(); el.browserSection.classList.add('drop-over'); });
+  el.browserSection.addEventListener('dragleave', () => el.browserSection.classList.remove('drop-over'));
+  el.browserSection.addEventListener('drop', async (e) => {
+    e.preventDefault(); el.browserSection.classList.remove('drop-over');
+    if (e.dataTransfer.files && e.dataTransfer.files.length) await importFilesToBrowser([...e.dataTransfer.files]);
+  });
+
+  // 工具列按鈕
+  $('btnToggleSidebar').onclick = () => { state.settings.sidebarOpen = !state.settings.sidebarOpen; applySettings(); schedulePersist(); };
+  $('btnNewFile').onclick = createBrowserFile;
+  $('emptyNewFile').onclick = createBrowserFile;
+  $('btnBrowserNewFile').onclick = (e) => { e.stopPropagation(); createBrowserFile(); };
+  $('btnBrowserNewFolder').onclick = (e) => { e.stopPropagation(); createBrowserFolder(); };
+  $('btnOpenLocal').onclick = openLocalSingleFiles;
+  $('btnMountDir').onclick = mountLocalDirectory;
+  $('emptyMountDir').onclick = mountLocalDirectory;
+  $('btnLocalMountQuick').onclick = (e) => { e.stopPropagation(); mountLocalDirectory(); };
+  $('btnLocalRefresh').onclick = (e) => { e.stopPropagation(); rescanLocalDirectory(); };
+  $('btnLocalDisconnect').onclick = (e) => { e.stopPropagation(); disconnectLocalDirectory(); };
+  $('btnSave').onclick = () => saveFile(state.activeKey);
+  $('btnSaveAll').onclick = saveAll;
+  $('btnUndo').onclick = undo;
+  $('btnRedo').onclick = redo;
+  $('btnFind').onclick = () => openFindBar(true);
+  $('btnToggleTag').onclick = () => toggleTagAtLine(getCursorLineCol().line);
+  $('btnPrevTag').onclick = () => jumpTag(-1);
+  $('btnNextTag').onclick = () => jumpTag(1);
+  $('btnFormatJson').onclick = formatJson;
+  $('btnWrap').onclick = () => { state.settings.wrap = !state.settings.wrap; applySettings(); schedulePersist(); };
+  $('btnFontDec').onclick = () => { state.settings.fontSize = Math.max(10, state.settings.fontSize - 1); applySettings(); syncScroll(); schedulePersist(); };
+  $('btnFontInc').onclick = () => { state.settings.fontSize = Math.min(26, state.settings.fontSize + 1); applySettings(); syncScroll(); schedulePersist(); };
+  $('btnPreview').onclick = togglePreview;
+  $('btnClosePreview').onclick = togglePreview;
+  $('btnRefreshPreview').onclick = updatePreview;
+  $('btnBackup').onclick = openBackupModal;
+  $('btnTheme').onclick = () => { state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; applySettings(); schedulePersist(); };
+  $('btnFullscreen').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  };
+
+  // 狀態列控制
+  el.stIndent.onchange = () => { state.settings.indent = el.stIndent.value; applySettings(); schedulePersist(); };
+  el.stLang.onchange = () => {
+    if (!state.activeKey) return;
+    const meta = getFileMeta(state.activeKey);
+    if (meta) { meta.langOverride = el.stLang.value; renderEditor(); renderTagsPanel(); }
+  };
+  el.stCursor.onclick = () => {
+    showPromptModal('跳至指定行', '請輸入行號：', String(getCursorLineCol().line)).then((v) => {
+      const n = parseInt(v, 10);
+      if (n > 0) jumpToLine(n, true);
+    });
+  };
+
+  // 檔案篩選
+  el.fileFilterInput.addEventListener('input', renderExplorer);
+
+  // 搜尋列控制
+  el.findInput.addEventListener('input', () => runFind(false));
+  el.findInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); }
+    if (e.key === 'Escape') closeFindBar();
+  });
+  $('findPrev').onclick = () => stepFind(-1);
+  $('findNext').onclick = () => stepFind(1);
+  $('findClose').onclick = closeFindBar;
+  $('btnReplaceOne').onclick = replaceCurrent;
+  $('btnReplaceAll').onclick = replaceAll;
+  const toggleOpt = (btn, obj, key, cb) => {
+    btn.onclick = () => { obj[key] = !obj[key]; btn.classList.toggle('active', obj[key]); cb(); };
+  };
+  toggleOpt($('findCase'), state.find, 'caseSensitive', () => runFind(false));
+  toggleOpt($('findWord'), state.find, 'wholeWord', () => runFind(false));
+  toggleOpt($('findRegex'), state.find, 'regex', () => runFind(false));
+  toggleOpt($('gsCase'), state.globalSearch, 'caseSensitive', runGlobalSearch);
+  toggleOpt($('gsWord'), state.globalSearch, 'wholeWord', runGlobalSearch);
+  toggleOpt($('gsRegex'), state.globalSearch, 'regex', runGlobalSearch);
+  $('gsRunBtn').onclick = runGlobalSearch;
+  el.globalSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runGlobalSearch(); });
+
+  window.addEventListener('resize', syncScroll);
+
+  /* =========================================================
+     21. 初始化啟動
+     ========================================================= */
+  (async function init() {
+    await loadPersisted();
+    applySettings();
+    renderTabs();
+    renderExplorer();
+    renderTagsPanel();
+    renderEditor();
+  })();
+})();
+</script>
+</body>
+</html>
