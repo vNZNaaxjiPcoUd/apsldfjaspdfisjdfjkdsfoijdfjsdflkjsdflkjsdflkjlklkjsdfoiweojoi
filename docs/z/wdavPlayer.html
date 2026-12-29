@@ -52,22 +52,25 @@
       color: #81c784;
     }
     .actions {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
     }
-    button, a.btn {
-      background: #2b579a;
-      color: #fff;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      text-decoration: none;
-      display: inline-block;
-    }
+button, a.btn {
+  background: #2b579a;
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-family: inherit;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
     button:hover, a.btn:hover {
       background: #3a6fc0;
     }
@@ -85,7 +88,8 @@
     <div class="stream-url"></div>
 
     <audio id="radioPlayer" controls preload="none">
-      <source src="http://audio-mp3.ibiblio.org:8000/wdav-112k" type="audio/mpeg" />
+      <!--source src="http://audio-mp3.ibiblio.org:8000/wdav-112k" type="audio/mpeg" /-->
+      <source src="https://audio-mp3.ibiblio.org/wdav-112k" type="audio/mpeg" />
       你的瀏覽器不支援 HTML5 音訊播放。
     </audio>
 
@@ -93,11 +97,9 @@
 
     <div class="actions">
       <button id="reloadBtn" type="button">重新連線</button>
-      <button id="copyUrlBtn" class="btn-secondary" type="button">複製網址</button>
+      <button id="copyUrlBtn" class="btn-secondary" type="button">複製Wdav網址</button>
+      <a id="directHttpLink" class="btn" href="https://audio-mp3.ibiblio.org/wdav-112k" target="_blank" rel="noopener">直接打開Wdav</a>
       <button id="downloadM3uBtn" class="btn-secondary" type="button">下載 .m3u 清單</button>
-      <a id="directHttpLink" class="btn btn-secondary" href="http://audio-mp3.ibiblio.org:8000/wdav-112k" target="_blank" rel="noopener">
-        直接打開WDAV
-      </a>
     </div>
   </div>
 
@@ -107,15 +109,15 @@
     const reloadBtn = document.getElementById('reloadBtn');
     const copyUrlBtn = document.getElementById('copyUrlBtn');
     const downloadM3uBtn = document.getElementById('downloadM3uBtn');
-    const streamUrl = 'http://audio-mp3.ibiblio.org:8000/wdav-112k';
+    const streamUrl = 'https://audio-mp3.ibiblio.org/wdav-112k';
     const isHttpsPage = location.protocol === 'https:';
     let copyTimer = null;
 
-    setTimeout(function () { 
+    /*setTimeout(function () { 
       if (isHttpsPage) {
         statusEl.innerHTML = '<span class="warn">目前為 HTTPS 頁面：瀏覽器可能封鎖 http:// 串流，若無法播放請改用「複製網址」、「下載 .m3u 清單」或「以 HTTP 新視窗開啟」。</span>';
       }
-    }, 500);
+    }, 500);*/
 
 /*    if (window.location.protocol === "https:") {
       window.location.replace(
@@ -127,8 +129,8 @@
       );
     }
       */ 
-    if (window.location.protocol === "https:") {
-            setTimeout(function () { window.location.replace("http://wdav2.jwint.net"); }, 5000);
+    if (window.location.protocol === "http:") {
+            setTimeout(function () { window.location.replace("https://wdav2.jwint.net"); }, 5000);
     }
 
     player.addEventListener('loadstart', () => {
