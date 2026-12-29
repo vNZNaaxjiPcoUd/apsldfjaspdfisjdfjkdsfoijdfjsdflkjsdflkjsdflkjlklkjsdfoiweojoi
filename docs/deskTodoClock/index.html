@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>互動式待辦清單與番茄鐘 Demo</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --bd:#334155; }
+  [data-theme="light"] { --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#475569; --accent:#0284c7; --ok:#16a34a; --bd:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:18px; font-family:-apple-system,"Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:780px; margin:0 auto; display:grid; gap:14px; }
+  header, section { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:14px 16px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns:1.2fr 0.8fr; gap:14px; }
+  @media (max-width:680px){ .grid{ grid-template-columns:1fr; } }
+  button { padding:6px 12px; border-radius:8px; border:1px solid var(--bd); background:transparent; color:var(--text); cursor:pointer; font-weight:600; }
+  button.pri { background:var(--accent); border-color:var(--accent); color:#fff; }
+  input[type="text"] { flex:1; padding:7px 10px; border-radius:8px; border:1px solid var(--bd); background:var(--bg); color:var(--text); }
+  .row { display:flex; gap:8px; margin-bottom:10px; }
+  .bar { height:8px; background:var(--bg); border-radius:99px; overflow:hidden; margin-bottom:8px; }
+  .fill { height:100%; background:var(--ok); width:0%; transition:width .2s; }
+  ul { list-style:none; padding:0; margin:0; display:grid; gap:6px; }
+  li { display:flex; align-items:center; gap:8px; padding:7px 9px; border:1px solid var(--bd); border-radius:8px; background:var(--bg); }
+  li.done span { text-decoration:line-through; color:var(--muted); }
+  li span { flex:1; }
+  .time { font-size:44px; font-weight:800; text-align:center; color:var(--accent); margin:12px 0; font-variant-numeric:tabular-nums; }
+  .center { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div><h2 style="margin:0;">互動式待辦清單與番茄鐘</h2><small id="clock" style="color:var(--muted);"></small></div><button id="tBtn">切換深淺主題</button></header>
+  <div class="grid">
+    <section>
+      <h3 style="margin:0 0 10px;">📝 待辦清單</h3>
+      <div class="row"><input type="text" id="inp" placeholder="輸入任務按 Enter..."><button class="pri" id="add">新增</button></div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div id="stat" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+      <ul id="list"></ul>
+    </section>
+    <section>
+      <h3 style="margin:0 0 10px;">🍅 番茄鐘倒數</h3>
+      <div class="center"><button data-s="1500">25分</button><button data-s="300">5分</button><button data-s="10">10秒</button></div>
+      <div class="time" id="disp">25:00</div>
+      <div class="center"><button class="pri" id="st">開始</button><button id="pa">暫停</button><button id="re">重置</button></div>
+      <div id="msg" style="text-align:center;margin-top:8px;font-size:12px;color:var(--ok);"></div>
+    </section>
+  </div>
+</div>
+<script>
+  const mem = {};
+  function loadData(k, fb){ try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch(e){ return (k in mem) ? mem[k] : fb; } }
+  function saveData(k, v){ mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  function tickClock(){ document.getElementById("clock").textContent = new Date().toLocaleString("zh-TW"); }
+  tickClock(); setInterval(tickClock, 1000);
+  document.getElementById("tBtn").addEventListener("click", function(){
+    const cur = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", cur === "light" ? "dark" : "light");
+  });
+  let todos = loadData("demo_todos", [
+    { id: 1, text: "修改這裡的 HTML 樣式並查看自動預覽", done: true },
+    { id: 2, text: "測試番茄鐘 10 秒倒數", done: false }
+  ]);
+  function draw(){
+    const ul = document.getElementById("list"); ul.innerHTML = "";
+    todos.forEach(function(t){
+      const li = document.createElement("li"); if(t.done) li.className = "done";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = t.done;
+      cb.addEventListener("change", function(){ t.done = cb.checked; saveData("demo_todos", todos); draw(); });
+      const sp = document.createElement("span"); sp.textContent = t.text;
+      const del = document.createElement("button"); del.textContent = "刪除";
+      del.addEventListener("click", function(){ todos = todos.filter(function(x){ return x.id !== t.id; }); saveData("demo_todos", todos); draw(); });
+      li.append(cb, sp, del); ul.appendChild(li);
+    });
+    const done = todos.filter(function(x){ return x.done; }).length;
+    const pct = todos.length ? Math.round(done / todos.length * 100) : 0;
+    document.getElementById("fill").style.width = pct + "%";
+    document.getElementById("stat").textContent = "完成進度：" + done + " / " + todos.length + " (" + pct + "%)";
+  }
+  function addTodo(){
+    const inp = document.getElementById("inp"); const v = inp.value.trim(); if(!v) return;
+    todos.unshift({ id: Date.now(), text: v, done: false }); inp.value = ""; saveData("demo_todos", todos); draw();
+  }
+  document.getElementById("add").addEventListener("click", addTodo);
+  document.getElementById("inp").addEventListener("keydown", function(e){ if(e.key === "Enter") addTodo(); });
+  draw();
+  let base = 1500, rem = 1500, tid = null;
+  function fmt(s){ return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); }
+  function showTime(){ document.getElementById("disp").textContent = fmt(rem); }
+  function stop(){ if(tid){ clearInterval(tid); tid = null; } }
+  document.querySelectorAll("[data-s]").forEach(function(b){ b.addEventListener("click", function(){ stop(); base = Number(b.dataset.s); rem = base; showTime(); document.getElementById("msg").textContent = ""; }); });
+  document.getElementById("st").addEventListener("click", function(){ if(tid) return; document.getElementById("msg").textContent = "計時中..."; tid = setInterval(function(){ rem--; showTime(); if(rem <= 0){ stop(); document.getElementById("msg").textContent = "時間到！休息一下吧。"; } }, 1000); });
+  document.getElementById("pa").addEventListener("click", function(){ stop(); document.getElementById("msg").textContent = "已暫停"; });
+  document.getElementById("re").addEventListener("click", function(){ stop(); rem = base; showTime(); document.getElementById("msg").textContent = ""; });
+</script>
+</body>
+</html>
