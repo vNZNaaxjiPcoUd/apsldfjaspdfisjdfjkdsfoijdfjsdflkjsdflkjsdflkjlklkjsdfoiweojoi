@@ -88,6 +88,11 @@ a:hover { text-decoration:underline; }
 .tree-section { border-bottom:1px solid var(--border-subtle); }
 .tree-sec-hdr { display:flex; align-items:center; justify-content:space-between; padding:5px 8px; font-size:11px; font-weight:700; background:rgba(128,128,128,0.1); user-select:none; }
 .tree-sec-title { display:flex; align-items:center; gap:5px; overflow:hidden; white-space:nowrap; }
+.tree-sec-toggle { cursor:pointer; flex:1; min-width:0; }
+.tree-sec-toggle:hover { color:var(--text-bright); }
+.sb-hdr-actions { display:flex; align-items:center; gap:2px; flex-shrink:0; }
+.sb-hdr-btn { height:22px; padding:0 5px; border-radius:4px; font-size:10.5px; font-weight:600; color:var(--text-muted); border:1px solid transparent; display:inline-flex; align-items:center; gap:2px; white-space:nowrap; }
+.sb-hdr-btn:hover { background:var(--bg-hover); color:var(--text-bright); border-color:var(--border); }
 .tree-sec-meta { font-size:10px; font-weight:400; color:var(--text-muted); }
 .fs-mode-badge { font-size:10px; padding:1px 5px; border-radius:99px; font-weight:600; }
 .fs-mode-badge.rw { background:rgba(115,201,145,0.2); color:var(--git-u); }
@@ -120,14 +125,35 @@ a:hover { text-decoration:underline; }
 .opt-chip:hover { color:var(--text-bright); background:var(--bg-hover); }
 .opt-chip.active { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; }
 .gs-err { font-size:11px; color:var(--danger); line-height:1.4; }
-.gs-batch-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; background:rgba(14,99,156,0.14); border-bottom:1px solid var(--border-subtle); font-size:11px; flex-shrink:0; }
-.gs-file-hdr { padding:5px 8px; font-size:11.5px; font-weight:600; color:var(--text-bright); background:rgba(128,128,128,0.1); border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; gap:6px; cursor:pointer; }
-.gs-file-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.gs-cnt { font-size:10px; color:var(--text-muted); background:rgba(128,128,128,0.2); border-radius:99px; padding:0 6px; }
-.gs-hit { padding:4px 10px 4px 24px; font-size:11.5px; cursor:pointer; font-family:var(--font-mono); border-bottom:1px solid rgba(128,128,128,0.08); }
+.gs-mode-row { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; }
+.gs-mode-select, .find-mode-select { height:26px; padding:0 6px; border-radius:4px; background:var(--bg-input); border:1px solid var(--border); color:var(--text-bright); font-size:11.5px; outline:none; cursor:pointer; }
+.gs-mode-select { flex:1; min-width:0; height:24px; font-size:11px; }
+.find-mode-select { flex-shrink:0; height:27px; font-size:11.5px; }
+.gs-mode-select:focus, .find-mode-select:focus { border-color:var(--accent-text); }
+.gs-mode-hint { font-size:10.5px; color:var(--text-muted); line-height:1.35; }
+.gs-clear-btn { width:26px; height:28px; flex-shrink:0; border-radius:4px; border:1px solid var(--border); background:var(--bg-hover); color:var(--text-muted); font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
+.gs-clear-btn:hover { color:var(--text-bright); background:var(--bg-selected); }
+.gs-batch-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 8px; background:rgba(14,99,156,0.14); border-bottom:1px solid var(--border-subtle); font-size:11px; flex-shrink:0; }
+.gs-sel-all { display:flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+.gs-file-hdr { padding:5px 6px; font-size:11.5px; font-weight:600; color:var(--text-bright); background:rgba(128,128,128,0.1); border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; gap:5px; cursor:pointer; }
+.gs-file-hdr:hover { background:rgba(128,128,128,0.16); }
+.gs-file-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gs-cnt { font-size:10px; color:var(--text-muted); background:rgba(128,128,128,0.2); border-radius:99px; padding:0 5px; flex-shrink:0; }
+.gs-file-act { height:19px; padding:0 5px; font-size:10px; border-radius:3px; background:var(--bg-hover); border:1px solid var(--border); color:var(--text); flex-shrink:0; font-family:var(--font-ui); }
+.gs-file-act:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+.gs-hit { padding:4px 8px 4px 12px; font-size:11.5px; cursor:pointer; font-family:var(--font-mono); border-bottom:1px solid rgba(128,128,128,0.08); display:flex; flex-direction:column; gap:2px; border-left:3px solid transparent; }
 .gs-hit:hover { background:var(--bg-hover); }
+.gs-hit.active-hit { background:rgba(14,99,156,0.24); border-left-color:var(--accent-text); }
+.gs-hit-main { display:flex; align-items:center; gap:5px; min-width:0; }
+.gs-hit-radio { margin:0; cursor:pointer; flex-shrink:0; accent-color:var(--accent); }
+.gs-hit-txt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gs-hit-ln { color:var(--text-muted); font-size:10.5px; margin-right:3px; }
+.gs-hit-act { opacity:0; height:18px; padding:0 5px; font-size:10px; border-radius:3px; background:var(--bg-hover); border:1px solid var(--border); color:var(--text); flex-shrink:0; font-family:var(--font-ui); }
+.gs-hit:hover .gs-hit-act, .gs-hit.active-hit .gs-hit-act { opacity:1; }
+.gs-hit-act:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
 .gs-hit mark { background:var(--bg-match-active); color:var(--text-bright); border-radius:2px; padding:0 1px; }
-.gs-repl { margin-left:28px; font-size:11px; color:var(--success); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gs-repl { margin-left:18px; font-size:10.5px; color:var(--success); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gs-repl.is-empty { color:var(--warn); }
 
 .tag-group-title { padding:6px 10px; font-size:11px; font-weight:700; color:var(--text-muted); background:rgba(128,128,128,0.08); border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; }
 .tag-item { display:flex; align-items:center; gap:6px; padding:6px 10px; cursor:pointer; border-bottom:1px solid var(--border-subtle); font-size:12px; }
@@ -173,7 +199,7 @@ a:hover { text-decoration:underline; }
 .editor-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-muted); gap:12px; padding:24px; text-align:center; }
 .editor-empty h2 { margin:0; font-size:18px; color:var(--text-bright); }
 
-.find-bar { position:absolute; top:8px; right:16px; z-index:45; background:var(--bg-modal); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:8px; display:none; flex-direction:column; gap:6px; width:min(500px,calc(100% - 24px)); }
+.find-bar { position:absolute; top:8px; right:16px; z-index:45; background:var(--bg-modal); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:8px; display:none; flex-direction:column; gap:6px; width:min(560px,calc(100% - 24px)); }
 .find-bar.open { display:flex; }
 .find-row { display:flex; align-items:center; gap:4px; }
 .find-input { flex:1; height:27px; padding:0 8px; background:var(--bg-input); border:1px solid var(--border); border-radius:4px; color:var(--text-bright); font-family:var(--font-mono); font-size:12px; outline:none; min-width:0; }
@@ -188,6 +214,9 @@ a:hover { text-decoration:underline; }
 .fp-line { display:flex; align-items:center; gap:6px; overflow:hidden; }
 .fp-orig { color:var(--warn); max-width:42%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fp-repl { color:var(--success); max-width:48%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fp-repl.is-empty { color:var(--warn); }
+.find-clear-btn { width:24px; height:27px; flex-shrink:0; border-radius:4px; border:1px solid var(--border); background:var(--bg-hover); color:var(--text-muted); font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
+.find-clear-btn:hover { color:var(--text-bright); background:var(--bg-selected); }
 .fp-groups { display:flex; flex-wrap:wrap; gap:4px; }
 .fp-chip { font-size:10px; padding:1px 5px; border-radius:3px; background:rgba(14,99,156,0.28); color:var(--accent-text); }
 
@@ -365,7 +394,11 @@ a:hover { text-decoration:underline; }
         <div class="sb-pane active" id="pane-explorer">
           <div class="sb-hdr">
             <span>檔案總管</span>
-            <button class="mini-btn" data-action="open-presets" title="教學檔選單">📚</button>
+            <div class="sb-hdr-actions">
+              <button class="sb-hdr-btn" data-action="explorer-expand-all" title="展開全部資料夾與區塊">全部展開</button>
+              <button class="sb-hdr-btn" data-action="explorer-collapse-all" title="收合全部資料夾">全部收合</button>
+              <button class="mini-btn" data-action="open-presets" title="教學檔選單">📚</button>
+            </div>
           </div>
           <div class="sb-filter-wrap">
             <input type="text" class="sb-input" id="fileFilterInput" placeholder="篩選檔名或路徑...">
@@ -373,7 +406,8 @@ a:hover { text-decoration:underline; }
           <div class="sb-scroll" id="explorerScroll" tabindex="0">
             <div class="tree-section">
               <div class="tree-sec-hdr">
-                <div class="tree-sec-title">
+                <div class="tree-sec-title tree-sec-toggle" data-action="toggle-section" data-sec="browser" title="展開/收合瀏覽器儲存區塊">
+                  <span class="tr-chev open" id="secChev-browser">▸</span>
                   <span>瀏覽器儲存</span>
                   <span class="tree-sec-meta" id="browserMeta">0 檔</span>
                 </div>
@@ -387,7 +421,8 @@ a:hover { text-decoration:underline; }
 
             <div class="tree-section">
               <div class="tree-sec-hdr">
-                <div class="tree-sec-title">
+                <div class="tree-sec-title tree-sec-toggle" data-action="toggle-section" data-sec="local" title="展開/收合本機目錄區塊">
+                  <span class="tr-chev open" id="secChev-local">▸</span>
                   <span id="localTitle">本機目錄</span>
                   <span class="tree-sec-meta" id="localMeta">未掛載</span>
                   <span class="fs-mode-badge hidden" id="localModeBadge"></span>
@@ -405,7 +440,8 @@ a:hover { text-decoration:underline; }
 
             <div class="tree-section">
               <div class="tree-sec-hdr">
-                <div class="tree-sec-title">
+                <div class="tree-sec-title tree-sec-toggle" data-action="toggle-section" data-sec="gh" title="展開/收合 GitHub Repo 區塊">
+                  <span class="tr-chev open" id="secChev-gh">▸</span>
                   <span id="ghTreeTitle">GitHub Repo</span>
                   <span class="tree-sec-meta" id="ghTreeMeta">未連線</span>
                 </div>
@@ -421,10 +457,13 @@ a:hover { text-decoration:underline; }
 
         <!-- 跨檔搜尋 -->
         <div class="sb-pane" id="pane-search">
-          <div class="sb-hdr"><span>跨檔案搜尋與批次替換</span></div>
+          <div class="sb-hdr"><span>跨檔案搜尋與替換</span></div>
           <div class="search-top">
             <input type="text" class="sb-input" id="gsQueryInput" placeholder="搜尋字串或 Regex..." style="font-family:var(--font-mono);">
-            <input type="text" class="sb-input" id="gsReplaceInput" placeholder="替換為（$1 $&amp; $&lt;name&gt; \n）..." style="font-family:var(--font-mono);">
+            <div style="display:flex;gap:4px;align-items:center;">
+              <input type="text" class="sb-input" id="gsReplaceInput" placeholder="替換為（留空即刪除；$1 $&amp; $&lt;name&gt; \n）" style="font-family:var(--font-mono);flex:1;min-width:0;">
+              <button class="gs-clear-btn" data-action="gs-clear-replace" title="清空替換欄（替換為空字元／刪除）">×</button>
+            </div>
             <input type="text" class="sb-input" id="gsPathFilter" placeholder="路徑篩選，例：.js, 教學/">
             <div class="opt-row">
               <button class="opt-chip" data-action="gs-flag" data-flag="caseSensitive" id="gsCase" title="區分大小寫">Aa</button>
@@ -434,15 +473,25 @@ a:hover { text-decoration:underline; }
               <button class="opt-chip" data-action="gs-flag" data-flag="dotAll" id="gsDotAll" title="點號跨行 (s)">s</button>
               <button class="btn btn-primary btn-sm" style="margin-left:auto;" data-action="gs-run">搜尋</button>
             </div>
+            <div class="gs-mode-row">
+              <select class="gs-mode-select" id="gsReplaceMode" title="選擇替換範圍模式">
+                <option value="single" selected>單個替換</option>
+                <option value="file">單檔內全部替換</option>
+                <option value="all">全部檔案全部替換</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="btnGsReplace" data-action="gs-replace">替換</button>
+              <button class="btn btn-secondary btn-sm" id="btnGsUndoReplace" data-action="gs-undo-replace" disabled title="復原上次跨檔替換">復原</button>
+            </div>
+            <div class="gs-mode-hint" id="gsModeHint">預設為單個替換｜預設不選取任何檔案，請點選單一位置</div>
             <div class="gs-err hidden" id="gsError"></div>
           </div>
           <div class="gs-batch-bar hidden" id="gsBatchBar">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="gsSelectAll" checked> 全選</label>
+            <label id="gsSelectAllWrap" class="gs-sel-all hidden"><input type="checkbox" id="gsSelectAll"> 全選</label>
             <span id="gsSummary" style="color:var(--text-muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-            <button class="btn btn-danger btn-sm" data-action="gs-batch-replace">批次替換</button>
+            <button class="mini-btn hidden" id="btnGsClearSel" data-action="gs-clear-sel" title="取消選取">取消</button>
           </div>
           <div class="sb-scroll" id="gsResults">
-            <div class="tree-empty">支援跨檔 Regex 搜尋與批次替換（保留 Undo 快照）。<br>快捷鍵：<b>Ctrl+Shift+F</b></div>
+            <div class="tree-empty">預設為「單個替換」且不選取任何檔案。<br>替換欄留空即可刪除符合字元（保留復原快照）。<br>快捷鍵：<b>Ctrl+Shift+F</b></div>
           </div>
         </div>
 
@@ -552,9 +601,14 @@ a:hover { text-decoration:underline; }
               </div>
             </div>
             <div class="find-row" id="replaceRow">
-              <input type="text" class="find-input" id="replaceInput" placeholder="替換為（$&amp; $1 $&lt;name&gt; $$ \n \r \t \\）">
-              <button class="find-btn primary" data-action="replace-one">替換</button>
-              <button class="find-btn" data-action="replace-all">全部替換</button>
+              <input type="text" class="find-input" id="replaceInput" placeholder="替換為（留空即刪除；$&amp; $1 $&lt;name&gt; $$ \n \r \t \\）">
+              <button class="find-clear-btn" data-action="find-clear-replace" title="清空替換欄（替換為空字元／刪除）">×</button>
+              <select class="find-mode-select" id="findReplaceMode" title="選擇替換模式">
+                <option value="single" selected>單個替換</option>
+                <option value="file">單檔內全部替換</option>
+                <option value="all">全部檔案全部替換</option>
+              </select>
+              <button class="find-btn primary" id="btnFindReplace" data-action="find-replace-exec" title="依所選模式執行替換">替換</button>
             </div>
             <div class="find-preview hidden" id="findPreview">
               <div class="fp-line"><span class="fp-orig" id="fpOrig"></span><span>→</span><span class="fp-repl" id="fpRepl"></span></div>
@@ -798,10 +852,13 @@ a:hover { text-decoration:underline; }
     tags: [],
     tagScopeAll: true,
     collapsedDirs: new Set(),
+    collapsedSections: new Set(),
     settings: { theme:'dark', fontSize:14, indent:2, wrap:false, autoPair:true, sidebarWidth:286, sidebarOpen:true, mdViewMode:'split' },
-    find: { open:false, replaceOpen:true, regex:true, caseSensitive:false, wholeWord:false, multiline:false, dotAll:false, matches:[], activeIdx:-1 },
-    gs: { regex:true, caseSensitive:false, wholeWord:false, multiline:false, dotAll:false, groups:[], selectedKeys:new Set() },
-    previewOpen: false
+    find: { open:false, replaceOpen:true, replaceMode:'single', regex:true, caseSensitive:false, wholeWord:false, multiline:false, dotAll:false, matches:[], activeIdx:-1 },
+    gs: { regex:true, caseSensitive:false, wholeWord:false, multiline:false, dotAll:false, replaceMode:'single', groups:[], selectedKeys:new Set(), activeHit:null, collapsedFiles:new Set(), undoSnap:null, lastQuery:'', lastFlags:'' },
+    previewOpen: false,
+    previewDismissed: false,
+    previewBlobUrls: []
   };
 
   /* ===== 2. 三級儲存層（IndexedDB CodeLiteDB_v1 → localStorage → Memory Map） ===== */
@@ -1943,7 +2000,7 @@ a:hover { text-decoration:underline; }
     else { p.textContent = '記憶體暫存'; p.className = 'ws-pill warn'; }
   }
   function openFile(key) {
-    var p = parseKey(key), meta = getFileMeta(key); if (!meta) return;
+    var p = parseKey(key), meta = getFileMeta(key); if (!meta) return Promise.resolve();
     var pr = Promise.resolve();
     if (p.source === 'gh' && !meta.loaded) {
       pr = ghFetch('/repos/' + state.gh.owner + '/' + state.gh.repo + '/git/blobs/' + meta.baseSha).then(function(b) {
@@ -1953,8 +2010,11 @@ a:hover { text-decoration:underline; }
     } else if (p.source === 'local' && !meta.loaded && meta.handle) {
       pr = meta.handle.getFile().then(function(f) { return f.text(); }).then(function(t) { meta.content = t; meta.loaded = true; });
     }
-    pr.then(function() {
-      if (state.openTabs.indexOf(key) === -1) state.openTabs.push(key);
+    return pr.then(function() {
+      var wasClosed = state.openTabs.indexOf(key) === -1;
+      var isSwitching = state.activeKey !== key;
+      if (wasClosed) state.openTabs.push(key);
+      if (wasClosed || isSwitching) state.previewDismissed = false;
       state.activeKey = key;
       if (!(key in state.buffers)) state.buffers[key] = meta.content || '';
       renderAll();
@@ -2047,11 +2107,19 @@ a:hover { text-decoration:underline; }
       if ($('stSaveStatus')) $('stSaveStatus').textContent = state.dirty.has(state.activeKey) ? '● 未儲存' : '已儲存';
     }
   }
+  function clearPreviewFrame() {
+    var ifr = $('previewIframe');
+    if (ifr) {
+      ifr.removeAttribute('srcdoc');
+      ifr.src = 'about:blank';
+    }
+  }
   function updatePreview() {
     if (!state.activeKey) return;
     var lang = getLangForKey(state.activeKey), c = getFileContent(state.activeKey);
     var ifr = $('previewIframe'), md = $('previewMd'), bt = $('btnOpenPreviewTab'), ti = $('previewTitle');
     if (lang === 'markdown') {
+      clearPreviewFrame();
       ifr.classList.add('hidden'); bt.classList.add('hidden'); md.classList.remove('hidden');
       ti.textContent = 'Markdown 預覽：' + baseName(state.activeKey);
       md.innerHTML = renderMarkdownSafe(c);
@@ -2067,17 +2135,23 @@ a:hover { text-decoration:underline; }
     $('viewModeBar').classList.toggle('hidden', !can);
     var es = $('editorShell'), pp = $('previewPane');
     if (can) {
-      document.querySelectorAll('#viewModeBar .vm-btn').forEach(function(b) { b.classList.toggle('active', b.dataset.mode === state.settings.mdViewMode); });
-      if (state.settings.mdViewMode === 'edit') { es.classList.remove('hidden-pane'); pp.classList.remove('open', 'full'); }
-      else if (state.settings.mdViewMode === 'preview') { es.classList.add('hidden-pane'); pp.classList.add('open', 'full'); updatePreview(); }
+      var effectiveMode = state.previewDismissed ? 'edit' : state.settings.mdViewMode;
+      document.querySelectorAll('#viewModeBar .vm-btn').forEach(function(b) { b.classList.toggle('active', b.dataset.mode === effectiveMode); });
+      if (effectiveMode === 'edit') { es.classList.remove('hidden-pane'); pp.classList.remove('open', 'full'); clearPreviewFrame(); }
+      else if (effectiveMode === 'preview') { es.classList.add('hidden-pane'); pp.classList.add('open', 'full'); updatePreview(); }
       else { es.classList.remove('hidden-pane'); pp.classList.add('open'); pp.classList.remove('full'); updatePreview(); }
-    } else { es.classList.remove('hidden-pane'); pp.classList.toggle('open', state.previewOpen); pp.classList.remove('full'); }
+    } else {
+      es.classList.remove('hidden-pane');
+      pp.classList.toggle('open', state.previewOpen);
+      pp.classList.remove('full');
+      if (!state.previewOpen) clearPreviewFrame();
+    }
   }
   function renderEditor() {
     var has = !!state.activeKey;
     $('editorEmpty').classList.toggle('hidden', has);
     $('codeContainer').classList.toggle('hidden', !has);
-    if (!has) return;
+    if (!has) { state.previewOpen = false; updateViewMode(); clearPreviewFrame(); return; }
     var text = getFileContent(state.activeKey), lang = getLangForKey(state.activeKey), ci = $('codeInput');
     $('stLang').value = lang;
     if (ci.value !== text) ci.value = text;
@@ -2126,8 +2200,30 @@ a:hover { text-decoration:underline; }
     });
     return html;
   }
+  function collectAllDirKeys(src) {
+    var paths = [], folders = [];
+    if (src === 'browser') { paths = Object.keys(state.browserFiles); folders = state.browserFolders; }
+    else if (src === 'local') { paths = Object.keys(state.localFiles); folders = state.localFolders; }
+    else if (src === 'gh') { paths = Object.keys(state.gh.files); folders = state.gh.folders; }
+    var root = buildTree(paths, folders), keys = [];
+    function walk(node) {
+      Object.keys(node.dirs).forEach(function(k) {
+        var d = node.dirs[k];
+        keys.push(src + ':dir:' + d.path);
+        walk(d);
+      });
+    }
+    walk(root);
+    return keys;
+  }
   function renderExplorer() {
     var f = ($('fileFilterInput') ? $('fileFilterInput').value.trim().toLowerCase() : '');
+    var secIds = { browser: 'browserTree', local: 'localTree', gh: 'ghTree' };
+    Object.keys(secIds).forEach(function(sec) {
+      var collapsed = !f && state.collapsedSections.has(sec);
+      if ($(secIds[sec])) $(secIds[sec]).classList.toggle('hidden', collapsed);
+      if ($('secChev-' + sec)) $('secChev-' + sec).classList.toggle('open', !collapsed);
+    });
     var bp = Object.keys(state.browserFiles).filter(function(p) { return !f || p.toLowerCase().indexOf(f) !== -1; });
     $('browserMeta').textContent = Object.keys(state.browserFiles).length + ' 檔';
     $('browserTree').innerHTML = renderTreeHtml(buildTree(bp, f ? [] : state.browserFolders), 'browser', 0, f) || '<div class="tree-empty">尚無符合檔案。</div>';
@@ -2221,19 +2317,36 @@ a:hover { text-decoration:underline; }
     $('findMulti').classList.toggle('active', state.find.multiline);
     $('findDotAll').classList.toggle('active', state.find.dotAll);
   }
+  function syncFindModeUi() {
+    var sel = $('findReplaceMode'), btn = $('btnFindReplace');
+    if (sel) sel.value = state.find.replaceMode;
+    if (btn) {
+      var tips = {
+        single: '只替換目前選取的單一位置',
+        file: '替換目前檔案內的全部符合處',
+        all: '切換至跨檔搜尋面板（預設不選取檔案）'
+      };
+      btn.title = tips[state.find.replaceMode] || '執行替換';
+    }
+  }
   function openFind(showRepl) {
     state.find.open = true; state.find.replaceOpen = !!showRepl;
     $('findBar').classList.add('open'); $('replaceRow').classList.toggle('hidden', !state.find.replaceOpen);
-    syncFindFlags(); $('findInput').focus(); $('findInput').select(); runFind(true);
+    syncFindFlags(); syncFindModeUi(); $('findInput').focus(); $('findInput').select(); runFind(true);
   }
   function updateFindPreview() {
     var m = state.find.matches[state.find.activeIdx], fp = $('findPreview');
-    if (!m || !state.find.regex) { fp.classList.add('hidden'); return; }
+    if (!m) { fp.classList.add('hidden'); return; }
+    var repVal = expandReplacement($('replaceInput').value, m.raw, $('codeInput').value, state.find.regex);
     fp.classList.remove('hidden');
     $('fpOrig').textContent = fmtPreview(m.raw[0], 30) || '(空)';
-    $('fpRepl').textContent = fmtPreview(expandReplacement($('replaceInput').value, m.raw, $('codeInput').value, true), 34) || '(刪除)';
+    var replEl = $('fpRepl');
+    replEl.textContent = repVal === '' ? '(空字元／刪除)' : fmtPreview(repVal, 34);
+    replEl.classList.toggle('is-empty', repVal === '');
     var chips = [];
-    for (var i = 1; i < m.raw.length; i++) chips.push('<span class="fp-chip">$' + i + ': ' + escHtml(fmtPreview(m.raw[i] || '', 14)) + '</span>');
+    if (state.find.regex) {
+      for (var i = 1; i < m.raw.length; i++) chips.push('<span class="fp-chip">$' + i + ': ' + escHtml(fmtPreview(m.raw[i] || '', 14)) + '</span>');
+    }
     $('fpGroups').innerHTML = chips.join(''); $('fpGroups').classList.toggle('hidden', chips.length === 0);
   }
   function runFind(jump) {
@@ -2273,6 +2386,17 @@ a:hover { text-decoration:underline; }
     var fl = document.createElement('div'); fl.className = 'flash-line'; fl.style.top = (12 + (cl - 1) * lh - ci.scrollTop) + 'px';
     $('flashLayer').appendChild(fl); setTimeout(function() { fl.remove(); }, 950);
   }
+  function jumpToRange(start, end) {
+    var ci = $('codeInput'); if (!ci || !state.activeKey) return;
+    var len = ci.value.length, s = Math.max(0, Math.min(len, start)), ed = Math.max(s, Math.min(len, end));
+    var cl = ci.value.slice(0, s).split(NL).length;
+    ci.focus(); ci.setSelectionRange(s, ed);
+    var lh = Math.round(state.settings.fontSize * 1.57);
+    ci.scrollTop = Math.max(0, (cl - 1) * lh - ci.clientHeight * 0.35);
+    updateStatus(); syncScroll();
+    var fl = document.createElement('div'); fl.className = 'flash-line'; fl.style.top = (12 + (cl - 1) * lh - ci.scrollTop) + 'px';
+    $('flashLayer').appendChild(fl); setTimeout(function() { fl.remove(); }, 950);
+  }
   function toggleTagAtLine(ln) {
     if (!state.activeKey) return;
     var idx = state.tags.findIndex(function(t) { return t.key === state.activeKey && t.line === ln; });
@@ -2287,9 +2411,234 @@ a:hover { text-decoration:underline; }
     var target = dir > 0 ? (ts.find(function(t) { return t.line > cur; }) || ts[0]) : (ts.slice().reverse().find(function(t) { return t.line < cur; }) || ts[ts.length - 1]);
     jumpToLine(target.line);
   }
-  function runGlobalSearch() {
+  function gsFlagsSig() {
+    return (state.gs.regex ? 'r' : '') + (state.gs.caseSensitive ? 'c' : '') + (state.gs.wholeWord ? 'w' : '') + (state.gs.multiline ? 'm' : '') + (state.gs.dotAll ? 's' : '');
+  }
+  function findGsHitById(id) {
+    for (var i = 0; i < state.gs.groups.length; i++) {
+      var hs = state.gs.groups[i].hits;
+      for (var j = 0; j < hs.length; j++) if (hs[j].id === id) return hs[j];
+    }
+    return null;
+  }
+  function buildGsReplPreview(hit, content, replTpl) {
+    var val = expandReplacement(replTpl, hit.raw, content, state.gs.regex);
+    if (val === '') return '<div class="gs-repl is-empty">→ （空字元／刪除）</div>';
+    return '<div class="gs-repl">→ ' + escHtml(fmtPreview(val, 30)) + '</div>';
+  }
+  function updateGsSelectionUi() {
+    var mode = state.gs.replaceMode, groups = state.gs.groups;
+    var totalHits = groups.reduce(function(a, g) { return a + g.total; }, 0);
+    var selCount = state.gs.selectedKeys.size;
+    var selAllWrap = $('gsSelectAllWrap'), selAll = $('gsSelectAll'), clrBtn = $('btnGsClearSel');
+    if (selAllWrap) selAllWrap.classList.toggle('hidden', mode !== 'all');
+    if (selAll) {
+      selAll.checked = groups.length > 0 && selCount === groups.length;
+      selAll.indeterminate = selCount > 0 && selCount < groups.length;
+    }
+    var hasSel = mode === 'single' ? !!state.gs.activeHit : selCount > 0;
+    if (clrBtn) clrBtn.classList.toggle('hidden', !hasSel);
+    if ($('gsSummary')) {
+      if (mode === 'single') $('gsSummary').textContent = groups.length + ' 檔/' + totalHits + ' 筆｜已選 ' + (state.gs.activeHit ? '1' : '0') + ' 處';
+      else if (mode === 'file') $('gsSummary').textContent = groups.length + ' 檔/' + totalHits + ' 筆｜已選 ' + selCount + ' 檔';
+      else $('gsSummary').textContent = groups.length + ' 檔/' + totalHits + ' 筆｜已選 ' + selCount + '/' + groups.length + ' 檔';
+    }
+    if ($('gsModeHint')) {
+      var hints = {
+        single: '單個替換｜預設不選取檔案，點選單一位置後按「替換」',
+        file: '單檔內全部替換｜勾選 1 個檔案（或按該檔右側「替換」）',
+        all: '全部檔案全部替換｜勾選檔案或按「全選」後再按「替換」'
+      };
+      $('gsModeHint').textContent = hints[mode] || '';
+    }
+    if ($('btnGsUndoReplace')) $('btnGsUndoReplace').disabled = !state.gs.undoSnap;
+    if ($('gsReplaceMode')) $('gsReplaceMode').value = mode;
+    document.querySelectorAll('.gs-hit[data-hit-id]').forEach(function(row) {
+      var isAct = !!(state.gs.activeHit && state.gs.activeHit.id === row.dataset.hitId);
+      row.classList.toggle('active-hit', isAct);
+      var rd = row.querySelector('.gs-hit-radio');
+      if (rd) rd.checked = isAct;
+    });
+  }
+  function renderGsResults() {
+    var groups = state.gs.groups, mode = state.gs.replaceMode, replTpl = $('gsReplaceInput').value;
+    $('gsBatchBar').classList.toggle('hidden', !groups.length);
+    if (!groups.length) {
+      $('gsResults').innerHTML = '<div class="tree-empty">找不到符合結果。</div>';
+      updateGsSelectionUi();
+      return;
+    }
+    var html = groups.map(function(g) {
+      var isCol = state.gs.collapsedFiles.has(g.key);
+      var chkHtml = (mode === 'file' || mode === 'all')
+        ? '<input type="checkbox" data-action="gs-chk" data-key="' + escAttr(g.key) + '"' + (state.gs.selectedKeys.has(g.key) ? ' checked' : '') + '>'
+        : '';
+      var cntLabel = g.total > g.hits.length ? (g.hits.length + '/' + g.total) : String(g.total);
+      var hdrHtml = '<div class="gs-file-hdr" data-action="gs-toggle-file" data-key="' + escAttr(g.key) + '">' +
+        '<span class="tr-chev' + (isCol ? '' : ' open') + '">▸</span>' +
+        chkHtml +
+        '<span class="gs-file-name" title="' + escAttr(g.path) + '">' + escHtml(g.path) + '</span>' +
+        '<span class="gs-cnt" title="符合筆數">' + cntLabel + '</span>' +
+        '<button class="gs-file-act" data-action="gs-replace-file" data-key="' + escAttr(g.key) + '" title="替換此檔案內全部符合處">替換</button>' +
+      '</div>';
+      if (isCol) return hdrHtml;
+      var content = getFileContent(g.key);
+      var hitsHtml = g.hits.map(function(h) {
+        var isAct = !!(state.gs.activeHit && state.gs.activeHit.id === h.id);
+        var radioHtml = mode === 'single'
+          ? '<input type="radio" class="gs-hit-radio" name="gsHitRadio" data-action="gs-hit-radio" data-id="' + escAttr(h.id) + '"' + (isAct ? ' checked' : '') + '>'
+          : '';
+        return '<div class="gs-hit' + (isAct ? ' active-hit' : '') + '" data-action="gs-select-hit" data-id="' + escAttr(h.id) + '" data-hit-id="' + escAttr(h.id) + '">' +
+          '<div class="gs-hit-main">' +
+            radioHtml +
+            '<span class="gs-hit-txt" title="' + escAttr('第 ' + h.ln + ' 行：' + h.ctxBefore + h.matchText + h.ctxAfter) + '">' +
+              '<span class="gs-hit-ln">L' + h.ln + ':</span>' +
+              escHtml(h.ctxBefore) + '<mark>' + escHtml(fmtPreview(h.matchText, 24) || '(空)') + '</mark>' + escHtml(h.ctxAfter) +
+            '</span>' +
+            '<button class="gs-hit-act" data-action="gs-replace-hit" data-id="' + escAttr(h.id) + '" title="只替換此單一位置">替換</button>' +
+          '</div>' +
+          buildGsReplPreview(h, content, replTpl) +
+        '</div>';
+      }).join('');
+      if (g.total > g.hits.length) {
+        hitsHtml += '<div class="tree-empty" style="padding:4px 12px;font-size:10.5px;">僅預覽前 ' + g.hits.length + ' 筆（共 ' + g.total + ' 筆），單檔／跨檔全部替換仍會處理全部 ' + g.total + ' 筆。</div>';
+      }
+      return hdrHtml + hitsHtml;
+    }).join('');
+    $('gsResults').innerHTML = html;
+    updateGsSelectionUi();
+  }
+  function updateGsPreviewsOnly() {
+    var scr = $('gsResults') ? $('gsResults').scrollTop : 0;
+    if (state.gs.groups.length) renderGsResults();
+    if ($('gsResults')) $('gsResults').scrollTop = scr;
+  }
+  function selectGsHit(hit, shouldJump) {
+    state.gs.activeHit = hit;
+    if (state.gs.replaceMode === 'file') {
+      state.gs.selectedKeys.clear();
+      state.gs.selectedKeys.add(hit.key);
+      document.querySelectorAll('[data-action="gs-chk"]').forEach(function(cb) { cb.checked = state.gs.selectedKeys.has(cb.dataset.key); });
+    }
+    updateGsSelectionUi();
+    if (shouldJump) {
+      openFile(hit.key).then(function() { jumpToRange(hit.start, hit.end); });
+    }
+  }
+  function syncGsModeUi() {
+    if (state.gs.replaceMode === 'file' && state.gs.selectedKeys.size > 1) {
+      var first = Array.from(state.gs.selectedKeys)[0];
+      state.gs.selectedKeys.clear();
+      state.gs.selectedKeys.add(first);
+    }
+    if (state.gs.groups.length) renderGsResults();
+    else updateGsSelectionUi();
+  }
+  function captureGsUndo(keys) {
+    var items = [];
+    keys.forEach(function(k) {
+      var pk = parseKey(k), bm = pk.source === 'browser' ? state.browserFiles[pk.path] : null;
+      var lm = pk.source === 'local' ? state.localFiles[pk.path] : null;
+      var gm = pk.source === 'gh' ? state.gh.files[pk.path] : null;
+      items.push({
+        key: k,
+        hadBuffer: k in state.buffers,
+        prevBuffer: state.buffers[k],
+        prevDirty: state.dirty.has(k),
+        prevBrowserContent: bm ? bm.content : null,
+        prevBrowserUpdatedAt: bm ? bm.updatedAt : null,
+        prevLocalContent: lm ? lm.content : null,
+        prevGhContent: gm ? gm.content : null,
+        prevGhStatus: gm ? gm.status : null
+      });
+    });
+    state.gs.undoSnap = { items: items };
+    if ($('btnGsUndoReplace')) $('btnGsUndoReplace').disabled = false;
+  }
+  function applyGsContent(key, newContent) {
+    state.buffers[key] = newContent;
+    var pk = parseKey(key);
+    if (pk.source === 'browser' && state.browserFiles[pk.path]) {
+      state.browserFiles[pk.path].content = newContent;
+      state.browserFiles[pk.path].updatedAt = Date.now();
+      state.dirty.delete(key);
+    } else if (pk.source === 'gh' && state.gh.files[pk.path]) {
+      var gm = state.gh.files[pk.path];
+      gm.content = newContent;
+      if (gm.status !== 'U') gm.status = newContent === gm.baseContent ? '' : 'M';
+      state.dirty.add(key);
+    } else {
+      state.dirty.add(key);
+    }
+  }
+  function restoreGsUndo() {
+    var snap = state.gs.undoSnap;
+    if (!snap || !snap.items.length) return;
+    snap.items.forEach(function(it) {
+      if (it.hadBuffer) state.buffers[it.key] = it.prevBuffer;
+      else delete state.buffers[it.key];
+      if (it.prevDirty) state.dirty.add(it.key); else state.dirty.delete(it.key);
+      var pk = parseKey(it.key);
+      if (pk.source === 'browser' && state.browserFiles[pk.path] && it.prevBrowserContent !== null) {
+        state.browserFiles[pk.path].content = it.prevBrowserContent;
+        state.browserFiles[pk.path].updatedAt = it.prevBrowserUpdatedAt;
+      } else if (pk.source === 'local' && state.localFiles[pk.path] && it.prevLocalContent !== null) {
+        state.localFiles[pk.path].content = it.prevLocalContent;
+      } else if (pk.source === 'gh' && state.gh.files[pk.path] && it.prevGhContent !== null) {
+        state.gh.files[pk.path].content = it.prevGhContent;
+        state.gh.files[pk.path].status = it.prevGhStatus;
+      }
+    });
+    var cnt = snap.items.length;
+    state.gs.undoSnap = null;
+    if ($('btnGsUndoReplace')) $('btnGsUndoReplace').disabled = true;
+    schedulePersist(); renderAll();
+    if ($('gsQueryInput').value) runGlobalSearch({ preserveSelection: false });
+    toast('已復原上次跨檔替換（還原 ' + cnt + ' 檔）', 'info');
+  }
+  function isGsQueryFresh() {
+    return $('gsQueryInput').value === state.gs.lastQuery && gsFlagsSig() === state.gs.lastFlags;
+  }
+  function execGsReplaceHit(hit) {
+    if (!hit) { toast('請先點選要替換的單一位置', 'warn'); return; }
+    if (!isGsQueryFresh()) { toast('搜尋條件已變更，請先按「搜尋」更新結果', 'warn'); return; }
+    var c = getFileContent(hit.key);
+    if (c.slice(hit.start, hit.end) !== hit.matchText) {
+      toast('檔案內容已變動，已為你重新搜尋', 'warn');
+      runGlobalSearch(); return;
+    }
+    var tpl = $('gsReplaceInput').value;
+    var rep = expandReplacement(tpl, hit.raw, c, state.gs.regex);
+    captureGsUndo([hit.key]);
+    applyGsContent(hit.key, c.slice(0, hit.start) + rep + c.slice(hit.end));
+    schedulePersist(); renderAll(); runGlobalSearch();
+    if (state.activeKey === hit.key) jumpToRange(hit.start, hit.start + rep.length);
+    toast(rep === '' ? '已將 1 處替換為空字元（刪除）' : '已替換 1 處', 'success', 1800);
+  }
+  function execGsReplaceFile(key) {
+    if (!isGsQueryFresh()) { toast('搜尋條件已變更，請先按「搜尋」更新結果', 'warn'); return; }
+    var comp = compileRegex($('gsQueryInput').value, state.gs);
+    if (comp.error || !comp.re) { toast(comp.error || '請先輸入搜尋條件', 'error'); return; }
+    var c = getFileContent(key), ms = collectMatches(c, comp.re, 50000);
+    if (!ms.length) { toast('此檔案已無相符內容', 'warn'); runGlobalSearch(); return; }
+    var tpl = $('gsReplaceInput').value, out = '', pos = 0;
+    ms.forEach(function(m) { out += c.slice(pos, m.start) + expandReplacement(tpl, m.raw, c, state.gs.regex); pos = m.end; });
+    out += c.slice(pos);
+    captureGsUndo([key]);
+    applyGsContent(key, out);
+    schedulePersist(); renderAll(); runGlobalSearch();
+    toast(tpl === '' ? ('已將 ' + baseName(parseKey(key).path) + ' 內 ' + ms.length + ' 處替換為空字元（刪除）') : ('已替換 ' + baseName(parseKey(key).path) + ' 內 ' + ms.length + ' 處'), 'success');
+  }
+  function runGlobalSearch(opts) {
+    var o = opts || {};
     var q = $('gsQueryInput').value; $('gsError').classList.add('hidden');
-    if (!q) { $('gsBatchBar').classList.add('hidden'); $('gsResults').innerHTML = '<div class="tree-empty">請輸入搜尋條件。</div>'; return; }
+    if (!q) {
+      state.gs.groups = []; state.gs.selectedKeys.clear(); state.gs.activeHit = null;
+      state.gs.lastQuery = ''; state.gs.lastFlags = gsFlagsSig();
+      $('gsBatchBar').classList.add('hidden');
+      $('gsResults').innerHTML = '<div class="tree-empty">請輸入搜尋條件。</div>';
+      updateGsSelectionUi(); return;
+    }
     var comp = compileRegex(q, state.gs);
     if (comp.error) { $('gsError').textContent = comp.error; $('gsError').classList.remove('hidden'); return; }
     var filters = $('gsPathFilter').value.split(',').map(function(s) { return s.trim().toLowerCase(); }).filter(Boolean);
@@ -2297,23 +2646,36 @@ a:hover { text-decoration:underline; }
       .concat(Object.keys(state.localFiles).filter(function(p) { return state.localFiles[p].loaded; }).map(function(p) { return makeKey('local', p); }))
       .concat(Object.keys(state.gh.files).filter(function(p) { return state.gh.files[p].loaded; }).map(function(p) { return makeKey('gh', p); }))
       .filter(function(k) { return !filters.length || filters.some(function(f) { return parseKey(k).path.toLowerCase().indexOf(f) !== -1; }); });
-    var groups = [], sel = new Set(), total = 0, replTpl = $('gsReplaceInput').value;
+    var groups = [], hitIdx = 0;
     keys.forEach(function(k) {
-      var c = getFileContent(k), ms = collectMatches(c, comp.re, 1000);
+      var c = getFileContent(k), ms = collectMatches(c, comp.re, 50000);
       if (!ms.length) return;
-      total += ms.length; sel.add(k);
-      groups.push({ key: k, path: parseKey(k).path, total: ms.length, hits: ms.slice(0, 20).map(function(m) {
-        var ln = c.slice(0, m.start).split(NL).length;
-        return { ln: ln, raw: m.raw[0], repl: replTpl ? expandReplacement(replTpl, m.raw, c, state.gs.regex) : '' };
-      })});
+      groups.push({
+        key: k, path: parseKey(k).path, total: ms.length,
+        hits: ms.slice(0, 200).map(function(m) {
+          var ls = c.lastIndexOf(NL, m.start - 1) + 1;
+          var le = c.indexOf(NL, m.end); if (le === -1) le = c.length;
+          var ln = c.slice(0, m.start).split(NL).length;
+          var before = c.slice(Math.max(ls, m.start - 16), m.start);
+          var after = c.slice(m.end, Math.min(le, m.end + 18));
+          hitIdx++;
+          return { id: 'ghit-' + hitIdx, key: k, start: m.start, end: m.end, ln: ln, raw: m.raw, matchText: m.raw[0], ctxBefore: before, ctxAfter: after };
+        })
+      });
     });
-    state.gs.groups = groups; state.gs.selectedKeys = sel;
-    $('gsBatchBar').classList.toggle('hidden', !groups.length);
-    $('gsSummary').textContent = groups.length + ' 檔 / ' + total + ' 筆';
-    $('gsResults').innerHTML = groups.length ? groups.map(function(g) {
-      return '<div class="gs-file-hdr"><input type="checkbox" checked data-action="gs-chk" data-key="' + escAttr(g.key) + '"><span class="gs-file-name">' + escHtml(g.path) + '</span><span class="gs-cnt">' + g.total + '</span></div>' +
-        g.hits.map(function(h) { return '<div class="gs-hit" data-action="gs-jump" data-key="' + escAttr(g.key) + '" data-line="' + h.ln + '">L' + h.ln + ': <mark>' + escHtml(fmtPreview(h.raw, 28)) + '</mark>' + (h.repl ? '<div class="gs-repl">→ ' + escHtml(fmtPreview(h.repl, 30)) + '</div>' : '') + '</div>'; }).join('');
-    }).join('') : '<div class="tree-empty">找不到符合結果。</div>';
+    state.gs.groups = groups;
+    state.gs.lastQuery = q;
+    state.gs.lastFlags = gsFlagsSig();
+    if (!o.preserveSelection) {
+      state.gs.selectedKeys = new Set();
+      state.gs.activeHit = null;
+      state.gs.collapsedFiles = new Set();
+    } else {
+      var validKeys = new Set(groups.map(function(g) { return g.key; }));
+      state.gs.selectedKeys.forEach(function(k) { if (!validKeys.has(k)) state.gs.selectedKeys.delete(k); });
+      if (state.gs.activeHit && !findGsHitById(state.gs.activeHit.id)) state.gs.activeHit = null;
+    }
+    renderGsResults();
   }
 
   /* ===== 11. 全域事件委派（無 inline onclick） ===== */
@@ -2338,6 +2700,19 @@ a:hover { text-decoration:underline; }
       state.selectedTreeItem = { source: actEl.dataset.source, type: 'folder', path: actEl.dataset.path };
       var dk = actEl.dataset.dk; state.collapsedDirs.has(dk) ? state.collapsedDirs.delete(dk) : state.collapsedDirs.add(dk); renderExplorer(); return;
     }
+    if (act === 'gs-chk' || act === 'gs-hit-radio') { e.stopPropagation(); return; }
+    if (act === 'gs-replace-hit') { e.stopPropagation(); execGsReplaceHit(findGsHitById(actEl.dataset.id)); return; }
+    if (act === 'gs-replace-file') { e.stopPropagation(); execGsReplaceFile(actEl.dataset.key); return; }
+    if (act === 'gs-toggle-file') {
+      var gk = actEl.dataset.key;
+      if (state.gs.collapsedFiles.has(gk)) state.gs.collapsedFiles.delete(gk); else state.gs.collapsedFiles.add(gk);
+      renderGsResults(); return;
+    }
+    if (act === 'gs-select-hit') {
+      var sh = findGsHitById(actEl.dataset.id);
+      if (sh) selectGsHit(sh, true);
+      return;
+    }
     switch (act) {
       case 'mount-local': mountLocal(); break;
       case 'local-refresh': scanLocalHandle().then(function() { toast('已重新掃描本機目錄', 'success'); }); break;
@@ -2361,43 +2736,147 @@ a:hover { text-decoration:underline; }
       case 'find-next': scrollToMatch(state.find.activeIdx + 1); break;
       case 'toggle-replace-row': state.find.replaceOpen = !state.find.replaceOpen; $('replaceRow').classList.toggle('hidden', !state.find.replaceOpen); break;
       case 'find-flag': state.find[actEl.dataset.flag] = !state.find[actEl.dataset.flag]; syncFindFlags(); runFind(false); break;
-      case 'replace-one': {
-        var m = state.find.matches[state.find.activeIdx]; if (!m) break;
-        var txt = $('codeInput').value, rep = expandReplacement($('replaceInput').value, m.raw, txt, state.find.regex);
-        state.undoReplaceSnap = { key: state.activeKey, text: txt }; $('btnUndoReplace').disabled = false;
-        $('codeInput').value = txt.slice(0, m.start) + rep + txt.slice(m.end); state.buffers[state.activeKey] = $('codeInput').value; state.dirty.add(state.activeKey);
-        renderEditor(); runFind(false); toast('已替換 1 處', 'success', 1300); break;
+      case 'toggle-section': {
+        var sec = actEl.dataset.sec;
+        if (state.collapsedSections.has(sec)) state.collapsedSections.delete(sec); else state.collapsedSections.add(sec);
+        renderExplorer(); break;
       }
-      case 'replace-all': {
-        var comp = compileRegex($('findInput').value, state.find); if (comp.error || !comp.re) { toast(comp.error || '請輸入搜尋條件', 'error'); break; }
-        var t2 = $('codeInput').value, ms2 = collectMatches(t2, comp.re, 50000); if (!ms2.length) { toast('找不到相符內容', 'warn'); break; }
+      case 'explorer-expand-all': {
+        state.collapsedSections.clear();
+        state.collapsedDirs.clear();
+        renderExplorer();
+        toast('已全部展開', 'info', 1100);
+        break;
+      }
+      case 'explorer-collapse-all': {
+        if ($('fileFilterInput') && $('fileFilterInput').value.trim()) {
+          toast('篩選中會自動展開符合項目，請先清除篩選文字', 'warn', 2400);
+          break;
+        }
+        ['browser', 'local', 'gh'].forEach(function(src) {
+          collectAllDirKeys(src).forEach(function(dk) { state.collapsedDirs.add(dk); });
+        });
+        renderExplorer();
+        toast('已全部收合資料夾', 'info', 1100);
+        break;
+      }
+      case 'find-clear-replace': {
+        $('replaceInput').value = '';
+        updateFindPreview();
+        $('replaceInput').focus();
+        toast('已清空替換欄（將替換為空字元／刪除）', 'info', 1400);
+        break;
+      }
+      case 'find-replace-exec': {
+        var fMode = state.find.replaceMode;
+        if (fMode === 'all') {
+          $('gsQueryInput').value = $('findInput').value;
+          $('gsReplaceInput').value = $('replaceInput').value;
+          ['caseSensitive', 'wholeWord', 'regex', 'multiline', 'dotAll'].forEach(function(fl) {
+            state.gs[fl] = !!state.find[fl];
+          });
+          $('gsCase').classList.toggle('active', state.gs.caseSensitive);
+          $('gsWord').classList.toggle('active', state.gs.wholeWord);
+          $('gsRegex').classList.toggle('active', state.gs.regex);
+          $('gsMulti').classList.toggle('active', state.gs.multiline);
+          $('gsDotAll').classList.toggle('active', state.gs.dotAll);
+          state.gs.replaceMode = 'all';
+          switchSidebarTab('search');
+          runGlobalSearch();
+          syncGsModeUi();
+          toast('已切換至跨檔搜尋面板（預設未選取檔案），請勾選檔案或按「全選」後按「替換」', 'info', 3000);
+          break;
+        }
+        if (fMode === 'single') {
+          var m = state.find.matches[state.find.activeIdx];
+          if (!m) { toast('找不到可替換的相符位置', 'warn'); break; }
+          var txt = $('codeInput').value, rTpl = $('replaceInput').value;
+          var rep = expandReplacement(rTpl, m.raw, txt, state.find.regex);
+          var nextPos = m.start + rep.length;
+          state.undoReplaceSnap = { key: state.activeKey, text: txt }; $('btnUndoReplace').disabled = false;
+          $('codeInput').value = txt.slice(0, m.start) + rep + txt.slice(m.end);
+          state.buffers[state.activeKey] = $('codeInput').value;
+          state.dirty.add(state.activeKey);
+          renderEditor(); runFind(false);
+          if (state.find.matches.length) {
+            var ni = state.find.matches.findIndex(function(x) { return x.start >= nextPos; });
+            scrollToMatch(ni === -1 ? 0 : ni);
+          }
+          toast(rep === '' ? '已將 1 處替換為空字元（刪除）' : '已替換 1 處', 'success', 1400);
+          break;
+        }
+        var comp = compileRegex($('findInput').value, state.find);
+        if (comp.error || !comp.re) { toast(comp.error || '請輸入搜尋條件', 'error'); break; }
+        var t2 = $('codeInput').value, ms2 = collectMatches(t2, comp.re, 50000);
+        if (!ms2.length) { toast('找不到相符內容', 'warn'); break; }
+        var rTpl2 = $('replaceInput').value;
         state.undoReplaceSnap = { key: state.activeKey, text: t2 }; $('btnUndoReplace').disabled = false;
-        var out2 = '', p2 = 0; ms2.forEach(function(x) { out2 += t2.slice(p2, x.start) + expandReplacement($('replaceInput').value, x.raw, t2, state.find.regex); p2 = x.end; });
-        out2 += t2.slice(p2); $('codeInput').value = out2; state.buffers[state.activeKey] = out2; state.dirty.add(state.activeKey);
-        renderEditor(); runFind(false); toast('已替換 ' + ms2.length + ' 處', 'success'); break;
+        var out2 = '', p2 = 0;
+        ms2.forEach(function(x) { out2 += t2.slice(p2, x.start) + expandReplacement(rTpl2, x.raw, t2, state.find.regex); p2 = x.end; });
+        out2 += t2.slice(p2);
+        $('codeInput').value = out2; state.buffers[state.activeKey] = out2; state.dirty.add(state.activeKey);
+        renderEditor(); runFind(false);
+        toast(rTpl2 === '' ? ('已將此檔內 ' + ms2.length + ' 處替換為空字元（刪除）') : ('已替換此檔內 ' + ms2.length + ' 處'), 'success');
+        break;
       }
       case 'undo-last-replace': {
         if (!state.undoReplaceSnap || state.undoReplaceSnap.key !== state.activeKey) break;
         $('codeInput').value = state.undoReplaceSnap.text; state.buffers[state.activeKey] = state.undoReplaceSnap.text;
         state.undoReplaceSnap = null; $('btnUndoReplace').disabled = true; renderEditor(); toast('已復原上次替換', 'info'); break;
       }
+      case 'gs-clear-replace': {
+        $('gsReplaceInput').value = '';
+        updateGsPreviewsOnly();
+        $('gsReplaceInput').focus();
+        toast('已清空替換欄（將替換為空字元／刪除）', 'info', 1400);
+        break;
+      }
+      case 'gs-clear-sel': {
+        state.gs.selectedKeys.clear();
+        state.gs.activeHit = null;
+        document.querySelectorAll('[data-action="gs-chk"]').forEach(function(cb) { cb.checked = false; });
+        updateGsSelectionUi();
+        break;
+      }
       case 'gs-flag': state.gs[actEl.dataset.flag] = !state.gs[actEl.dataset.flag]; actEl.classList.toggle('active', state.gs[actEl.dataset.flag]); runGlobalSearch(); break;
       case 'gs-run': runGlobalSearch(); break;
-      case 'gs-jump': openFile(actEl.dataset.key); setTimeout(function() { jumpToLine(Number(actEl.dataset.line)); }, 80); break;
-      case 'gs-batch-replace': {
+      case 'gs-undo-replace': restoreGsUndo(); break;
+      case 'gs-replace': {
+        var gMode = state.gs.replaceMode;
+        if (!$('gsQueryInput').value) { toast('請先輸入搜尋條件', 'warn'); break; }
+        if (!isGsQueryFresh()) { toast('搜尋條件已變更，請先按「搜尋」更新結果', 'warn'); break; }
+        if (gMode === 'single') {
+          if (!state.gs.activeHit) { toast('請先點選要替換的單一位置（或按結果列右側「替換」）', 'warn'); break; }
+          execGsReplaceHit(state.gs.activeHit);
+          break;
+        }
+        if (gMode === 'file') {
+          if (state.gs.selectedKeys.size === 0) { toast('請先勾選 1 個要替換的檔案（或按檔名列右側「替換」）', 'warn'); break; }
+          execGsReplaceFile(Array.from(state.gs.selectedKeys)[0]);
+          break;
+        }
         var keys = Array.from(state.gs.selectedKeys), c2 = compileRegex($('gsQueryInput').value, state.gs);
-        if (!keys.length || !c2.re) break;
-        showConfirm('確認批次替換', '確定替換已勾選的 ' + keys.length + ' 個檔案？', '執行替換', true).then(function(y) {
+        if (!keys.length) { toast('目前未選取任何檔案，請先勾選檔案或按「全選」', 'warn'); break; }
+        if (c2.error || !c2.re) { toast(c2.error || '請先輸入搜尋條件', 'error'); break; }
+        var tpl = $('gsReplaceInput').value, est = 0;
+        keys.forEach(function(k) { est += collectMatches(getFileContent(k), c2.re, 50000).length; });
+        if (!est) { toast('已勾選的檔案中找不到相符內容', 'warn'); break; }
+        var msg = '確定替換已勾選的 ' + keys.length + ' 個檔案（共 ' + est + ' 處）？' + (tpl === '' ? (NL + '（替換欄為空，符合內容將被刪除）') : '');
+        showConfirm('確認替換', msg, '替換', true).then(function(y) {
           if (!y) return;
-          var tot = 0, tpl = $('gsReplaceInput').value;
+          var tot = 0, changed = [];
+          captureGsUndo(keys);
           keys.forEach(function(k) {
             var c = getFileContent(k), ms = collectMatches(c, c2.re, 50000); if (!ms.length) return;
-            var o = '', pos = 0; ms.forEach(function(m) { o += c.slice(pos, m.start) + expandReplacement(tpl, m.raw, c, state.gs.regex); pos = m.end; });
-            o += c.slice(pos); state.buffers[k] = o;
-            var pk = parseKey(k); if (pk.source === 'browser' && state.browserFiles[pk.path]) state.browserFiles[pk.path].content = o; else state.dirty.add(k);
-            tot += ms.length;
+            var o = '', pos = 0;
+            ms.forEach(function(m) { o += c.slice(pos, m.start) + expandReplacement(tpl, m.raw, c, state.gs.regex); pos = m.end; });
+            o += c.slice(pos);
+            applyGsContent(k, o);
+            changed.push(k); tot += ms.length;
           });
-          schedulePersist(); renderAll(); runGlobalSearch(); toast('批次替換完成，共 ' + tot + ' 處', 'success');
+          if (!changed.length) { state.gs.undoSnap = null; if ($('btnGsUndoReplace')) $('btnGsUndoReplace').disabled = true; return; }
+          schedulePersist(); renderAll(); runGlobalSearch();
+          toast(tpl === '' ? ('已將 ' + changed.length + ' 檔共 ' + tot + ' 處替換為空字元（刪除）') : ('替換完成：' + changed.length + ' 檔共 ' + tot + ' 處'), 'success');
         });
         break;
       }
@@ -2408,8 +2887,8 @@ a:hover { text-decoration:underline; }
         if (state.browserFiles[PLAYGROUND_PATH]) openFile(makeKey('browser', PLAYGROUND_PATH));
         setTimeout(function() { openFind(actEl.dataset.repl === '1'); }, 60); break;
       }
-      case 'open-preset-manual': state.settings.mdViewMode = 'split'; openFile(makeKey('browser', MANUAL_PATH)); break;
-      case 'open-preset-html': state.settings.mdViewMode = 'split'; openFile(makeKey('browser', HTML_DEMO_PATH)); break;
+      case 'open-preset-manual': state.previewDismissed = false; state.settings.mdViewMode = 'split'; openFile(makeKey('browser', MANUAL_PATH)); break;
+      case 'open-preset-html': state.previewDismissed = false; state.settings.mdViewMode = 'split'; openFile(makeKey('browser', HTML_DEMO_PATH)); break;
       case 'open-regex-playground': openFile(makeKey('browser', PLAYGROUND_PATH)); break;
       case 'open-presets': {
         var w = document.createElement('div'); w.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
@@ -2418,7 +2897,7 @@ a:hover { text-decoration:underline; }
           d.innerHTML = '<div><strong>' + escHtml(pf.title) + '</strong><div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">' + escHtml(pf.path) + ' — ' + escHtml(pf.desc) + '</div></div><span class="btn btn-secondary btn-sm">開啟</span>';
           d.addEventListener('click', function() {
             if (!state.browserFiles[pf.path]) { state.browserFiles[pf.path] = { path: pf.path, content: pf.content, updatedAt: Date.now() }; schedulePersist(); renderExplorer(); }
-            closeModal(); state.settings.mdViewMode = 'split'; openFile(makeKey('browser', pf.path));
+            closeModal(); state.previewDismissed = false; state.settings.mdViewMode = 'split'; openFile(makeKey('browser', pf.path));
           });
           w.appendChild(d);
         });
@@ -2445,12 +2924,16 @@ a:hover { text-decoration:underline; }
         openModal({ title: '匯出 / 匯入與備份', bodyEl: bw, buttons: [{ label: '關閉', onClick: closeModal }] });
         break;
       }
-      case 'set-view-mode': state.settings.mdViewMode = actEl.dataset.mode; updateViewMode(); schedulePersist(); break;
+      case 'set-view-mode': state.previewDismissed = (actEl.dataset.mode === 'edit'); state.settings.mdViewMode = actEl.dataset.mode; updateViewMode(); schedulePersist(); break;
       case 'refresh-preview': updatePreview(); break;
-      case 'close-preview': state.previewOpen = false; state.settings.mdViewMode = 'edit'; updateViewMode(); break;
+      case 'close-preview': state.previewOpen = false; state.previewDismissed = true; clearPreviewFrame(); updateViewMode(); break;
       case 'open-preview-tab': {
         if (!state.activeKey) break;
-        try { var u = URL.createObjectURL(new Blob([getFileContent(state.activeKey)], { type:'text/html;charset=utf-8' })); window.open(u, '_blank', 'noopener,noreferrer'); setTimeout(function() { URL.revokeObjectURL(u); }, 60000); }
+        try {
+          var u = URL.createObjectURL(new Blob([getFileContent(state.activeKey)], { type:'text/html;charset=utf-8' }));
+          state.previewBlobUrls.push(u);
+          window.open(u, '_blank', 'noopener,noreferrer');
+        }
         catch (_) { toast('無法另開分頁，請使用內建預覽', 'warn'); }
         break;
       }
@@ -2600,10 +3083,45 @@ a:hover { text-decoration:underline; }
   $('findInput').addEventListener('input', function() { runFind(false); });
   $('findInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); scrollToMatch(state.find.activeIdx + (e.shiftKey ? -1 : 1)); } });
   $('replaceInput').addEventListener('input', updateFindPreview);
+  $('findReplaceMode').addEventListener('change', function(e) {
+    state.find.replaceMode = e.target.value;
+    syncFindModeUi();
+  });
   $('gsQueryInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') runGlobalSearch(); });
+  $('gsPathFilter').addEventListener('keydown', function(e) { if (e.key === 'Enter') runGlobalSearch(); });
+  $('gsReplaceInput').addEventListener('input', updateGsPreviewsOnly);
+  $('gsReplaceInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') runGlobalSearch(); });
+  $('gsReplaceMode').addEventListener('change', function(e) {
+    state.gs.replaceMode = e.target.value;
+    syncGsModeUi();
+  });
   $('gsSelectAll').addEventListener('change', function(e) {
-    if (e.target.checked) state.gs.groups.forEach(function(g) { state.gs.selectedKeys.add(g.key); }); else state.gs.selectedKeys.clear();
+    if (state.gs.replaceMode !== 'all') return;
+    if (e.target.checked) state.gs.groups.forEach(function(g) { state.gs.selectedKeys.add(g.key); });
+    else state.gs.selectedKeys.clear();
     document.querySelectorAll('[data-action="gs-chk"]').forEach(function(c) { c.checked = e.target.checked; });
+    updateGsSelectionUi();
+  });
+  document.addEventListener('change', function(e) {
+    var el = e.target;
+    if (!el || !el.dataset) return;
+    if (el.dataset.action === 'gs-chk') {
+      var k = el.dataset.key;
+      if (state.gs.replaceMode === 'file') {
+        state.gs.selectedKeys.clear();
+        if (el.checked) state.gs.selectedKeys.add(k);
+        document.querySelectorAll('[data-action="gs-chk"]').forEach(function(cb) {
+          cb.checked = state.gs.selectedKeys.has(cb.dataset.key);
+        });
+      } else {
+        if (el.checked) state.gs.selectedKeys.add(k);
+        else state.gs.selectedKeys.delete(k);
+      }
+      updateGsSelectionUi();
+    } else if (el.dataset.action === 'gs-hit-radio') {
+      var h = findGsHitById(el.dataset.id);
+      if (h) selectGsHit(h, true);
+    }
   });
   $('stLang').addEventListener('change', function() { var m = getFileMeta(state.activeKey); if (m) { m.langOverride = $('stLang').value; renderEditor(); } });
   $('ghBranchSelect').addEventListener('change', function() { state.gh.branch = $('ghBranchSelect').value; loadGhTree().then(updateWsPill); });
@@ -2676,9 +3194,15 @@ a:hover { text-decoration:underline; }
         state.activeKey = makeKey('browser', MANUAL_PATH);
         schedulePersist();
       }
-      applySettings(); syncFindFlags(); renderRegexCheats(); renderRecentRepos(); renderAll();
+      applySettings(); syncFindFlags(); syncFindModeUi(); updateGsSelectionUi(); renderRegexCheats(); renderRecentRepos(); renderAll();
     });
   }
+  window.addEventListener('beforeunload', function() {
+    (state.previewBlobUrls || []).forEach(function(u) {
+      try { URL.revokeObjectURL(u); } catch (_) {}
+    });
+    state.previewBlobUrls = [];
+  });
   init();
 })();
 </script>
