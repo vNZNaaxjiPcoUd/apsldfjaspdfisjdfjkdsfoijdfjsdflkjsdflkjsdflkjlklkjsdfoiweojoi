@@ -726,6 +726,10 @@ a:hover { text-decoration:underline; }
   var NL = String.fromCharCode(10);
   var CLOSE_SCRIPT = '<' + '/script>';
 
+  /* 跨平台快捷鍵偵測（Windows / Linux / macOS） */
+  var IS_MAC = /Mac|iPhone|iPad|iPod/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '');
+  var MOD_LABEL = IS_MAC ? 'Cmd' : 'Ctrl';
+
   function showFatalError(msg) {
     try {
       var box = document.getElementById('fatalBox');
@@ -951,8 +955,9 @@ a:hover { text-decoration:underline; }
         '| --- | --- |',
         '| **開啟目錄** | 掛載本機可寫入資料夾（不支援 File System Access API 的瀏覽器會自動降級為唯讀載入） |',
         '| **新檔 / 新資料夾** | 在「瀏覽器儲存」根目錄快速建立新檔案或資料夾 |',
-        '| **儲存** (' + BT + 'Ctrl+S' + BT + ') | 儲存目前開啟的檔案（瀏覽器即時寫入、本機直接寫回硬碟、GitHub 標記暫存變更） |',
-        '| **全存** (' + BT + 'Ctrl+Shift+S' + BT + ') | 一次儲存所有尚未儲存（帶有黃色圓點標記）的檔案 |',
+        '| **儲存** (' + BT + 'Ctrl+S / Cmd+S' + BT + ') | 儲存目前開啟的檔案（瀏覽器即時寫入、本機直接寫回硬碟、GitHub 標記暫存變更） |',
+        '| **全存** (' + BT + 'Ctrl+Shift+S / Cmd+Shift+S' + BT + ') | 一次儲存所有尚未儲存（帶有黃色圓點標記）的檔案 |',
+        '| **加解密** (' + BT + 'Ctrl+Shift+E / Cmd+Shift+E' + BT + ') | 使用瀏覽器原生 AES-256-GCM + PBKDF2-SHA256 加密或解密目前檔案（可另存 ' + BT + '.enc' + BT + ' 副本或覆寫） |',
         '| **匯出/匯入** | 匯出真實 UTF-8 ' + BT + '.zip' + BT + ' 壓縮檔、匯出/匯入 JSON 備份（合併或覆蓋還原，不含 Token），或單獨下載目前檔案 |',
         '| **教學檔** | 開啟 6 份預置教學與 Demo 檔案，支援「補齊缺檔」與「全部恢復預設」 |',
         '| **搜尋/替換** | 開啟編輯器右上角浮動的 Regex 搜尋與替換列（' + BT + 'Ctrl+F' + BT + ' / ' + BT + 'Ctrl+H' + BT + '） |',
@@ -1027,44 +1032,49 @@ a:hover { text-decoration:underline; }
         '',
         '---',
         '',
-        '## 七、完整快捷鍵一覽表',
+        '## 七、完整快捷鍵一覽表（相容 Windows / Linux / macOS）',
+        '',
+        '> 本編輯器自動相容三大作業系統：Windows / Linux 使用 ' + BT + 'Ctrl' + BT + '、' + BT + 'Alt' + BT + '、' + BT + 'Delete' + BT + '；macOS 可使用 ' + BT + 'Cmd (⌘)' + BT + '、' + BT + 'Option (⌥)' + BT + '、' + BT + 'Backspace (⌫)' + BT + ' 或 ' + BT + 'Cmd+Backspace' + BT + '。',
+        '> 所有字母快捷鍵皆**不分大小寫**（例如 ' + BT + 'Ctrl+F' + BT + ' 與 ' + BT + 'Ctrl+f' + BT + ' 效果完全相同，開啟 Caps Lock 亦不影響）。',
         '',
         '### 1. 檔案與介面操作',
-        '| 快捷鍵 | 功能說明 |',
-        '| --- | --- |',
-        '| ' + BT + 'Ctrl+S' + BT + '（Mac: ' + BT + 'Cmd+S' + BT + '） | 儲存目前開啟的檔案 |',
-        '| ' + BT + 'Ctrl+Shift+S' + BT + ' | 全部儲存（所有未儲存檔案） |',
-        '| ' + BT + 'Ctrl+P' + BT + ' | 快速開檔（模糊篩選跨來源檔名） |',
-        '| ' + BT + 'Ctrl+B' + BT + ' | 隱藏 / 打開左側邊欄 |',
-        '| ' + BT + 'Ctrl+G' + BT + ' | 跳至指定行號 |',
-        '| ' + BT + 'Esc' + BT + ' | 關閉右鍵選單或關閉浮動搜尋列 |',
+        '| Windows / Linux | macOS | 功能說明 |',
+        '| --- | --- | --- |',
+        '| ' + BT + 'Ctrl+S' + BT + ' | ' + BT + 'Cmd+S' + BT + ' | 儲存目前開啟的檔案 |',
+        '| ' + BT + 'Ctrl+Shift+S' + BT + ' | ' + BT + 'Cmd+Shift+S' + BT + ' | 全部儲存（所有未儲存檔案） |',
+        '| ' + BT + 'Ctrl+Shift+E' + BT + ' | ' + BT + 'Cmd+Shift+E' + BT + ' | 開啟檔案加密／解密視窗（AES-256-GCM） |',
+        '| ' + BT + 'Ctrl+P' + BT + ' | ' + BT + 'Cmd+P' + BT + ' | 快速開檔（模糊篩選跨來源檔名） |',
+        '| ' + BT + 'Ctrl+B' + BT + ' | ' + BT + 'Cmd+B' + BT + ' | 隱藏 / 打開左側邊欄 |',
+        '| ' + BT + 'Ctrl+G' + BT + ' | ' + BT + 'Cmd+G' + BT + ' | 跳至指定行號 |',
+        '| ' + BT + 'Esc' + BT + ' | ' + BT + 'Esc' + BT + ' | 關閉右鍵選單或關閉浮動搜尋列 |',
         '',
         '### 2. 搜尋、替換與書籤',
-        '| 快捷鍵 | 功能說明 |',
-        '| --- | --- |',
-        '| ' + BT + 'Ctrl+F' + BT + ' | 開啟檔內搜尋列 |',
-        '| ' + BT + 'Ctrl+H' + BT + ' | 開啟檔內搜尋與替換列 |',
-        '| ' + BT + 'Ctrl+Shift+F' + BT + ' | 切換至左側「跨檔搜尋與替換」面板並聚焦輸入框 |',
-        '| ' + BT + 'Enter' + BT + ' / ' + BT + 'Shift+Enter' + BT + '（搜尋欄內） | 跳至下一筆 / 上一筆符合結果 |',
-        '| ' + BT + 'Ctrl+M' + BT + ' | 切換目前游標所在行的 TAG 書籤 |',
-        '| ' + BT + 'F2' + BT + ' / ' + BT + 'Shift+F2' + BT + ' | 跳至下一個 / 上一個 TAG 書籤 |',
+        '| Windows / Linux | macOS | 功能說明 |',
+        '| --- | --- | --- |',
+        '| ' + BT + 'Ctrl+F' + BT + ' | ' + BT + 'Cmd+F' + BT + ' | 開啟檔內搜尋列 |',
+        '| ' + BT + 'Ctrl+H' + BT + ' | ' + BT + 'Cmd+Option+F' + BT + ' / ' + BT + 'Cmd+H' + BT + ' | 開啟檔內搜尋與替換列 |',
+        '| ' + BT + 'Ctrl+Shift+F' + BT + ' | ' + BT + 'Cmd+Shift+F' + BT + ' | 切換至左側「跨檔搜尋與替換」面板並聚焦輸入框 |',
+        '| ' + BT + 'F3' + BT + ' / ' + BT + 'Shift+F3' + BT + ' | ' + BT + 'Cmd+G' + BT + ' / ' + BT + 'Cmd+Shift+G' + BT + ' | 搜尋列開啟時：跳至下一筆 / 上一筆符合結果 |',
+        '| ' + BT + 'Enter' + BT + ' / ' + BT + 'Shift+Enter' + BT + ' | ' + BT + 'Return' + BT + ' / ' + BT + 'Shift+Return' + BT + ' | 搜尋欄內：跳至下一筆 / 上一筆符合結果 |',
+        '| ' + BT + 'Ctrl+M' + BT + ' | ' + BT + 'Cmd+M' + BT + ' | 切換目前游標所在行的 TAG 書籤 |',
+        '| ' + BT + 'F2' + BT + ' / ' + BT + 'Shift+F2' + BT + ' | ' + BT + 'F2' + BT + ' / ' + BT + 'Shift+F2' + BT + ' | 跳至下一個 / 上一個 TAG 書籤 |',
         '',
         '### 3. 編輯器內文字操作',
-        '| 快捷鍵 | 功能說明 |',
-        '| --- | --- |',
-        '| ' + BT + 'Tab' + BT + ' | 插入 2 個空白縮排 |',
-        '| ' + BT + 'Enter' + BT + ' | 換行並自動繼承上一行的縮排空白 |',
-        '| ' + BT + 'Alt+↑' + BT + ' / ' + BT + 'Alt+↓' + BT + ' | 將目前游標所在行往上 / 往下移動 |',
-        '| ' + BT + 'Ctrl+/' + BT + ' | 切換目前行的行註解（Python 為 ' + BT + '# ' + BT + '，其他為 ' + BT + '// ' + BT + '） |',
+        '| Windows / Linux | macOS | 功能說明 |',
+        '| --- | --- | --- |',
+        '| ' + BT + 'Tab' + BT + ' | ' + BT + 'Tab' + BT + ' | 插入 2 個空白縮排 |',
+        '| ' + BT + 'Enter' + BT + ' | ' + BT + 'Return' + BT + ' | 換行並自動繼承上一行的縮排空白 |',
+        '| ' + BT + 'Alt+↑' + BT + ' / ' + BT + 'Alt+↓' + BT + ' | ' + BT + 'Option+↑' + BT + ' / ' + BT + 'Option+↓' + BT + ' | 將目前游標所在行往上 / 往下移動 |',
+        '| ' + BT + 'Ctrl+/' + BT + ' | ' + BT + 'Cmd+/' + BT + ' | 切換目前行的行註解（Python 為 ' + BT + '# ' + BT + '，其他為 ' + BT + '// ' + BT + '） |',
         '',
         '### 4. 檔案總管聚焦時（先點擊左側檔案樹）',
-        '| 快捷鍵 | 功能說明 |',
-        '| --- | --- |',
-        '| ' + BT + 'F2' + BT + ' | 重新命名選取的檔案或資料夾 |',
-        '| ' + BT + 'Delete' + BT + ' | 刪除選取的檔案或資料夾 |',
-        '| ' + BT + 'Ctrl+C' + BT + ' | 複製選取的檔案或資料夾 |',
-        '| ' + BT + 'Ctrl+X' + BT + ' | 剪下選取的檔案或資料夾 |',
-        '| ' + BT + 'Ctrl+V' + BT + ' | 貼上至選取的資料夾（若選取檔案則貼上至其所在目錄） |',
+        '| Windows / Linux | macOS | 功能說明 |',
+        '| --- | --- | --- |',
+        '| ' + BT + 'F2' + BT + ' | ' + BT + 'Enter' + BT + ' / ' + BT + 'F2' + BT + ' | 重新命名選取的檔案或資料夾 |',
+        '| ' + BT + 'Delete' + BT + ' | ' + BT + 'Cmd+Backspace' + BT + ' / ' + BT + 'Delete' + BT + ' | 刪除選取的檔案或資料夾 |',
+        '| ' + BT + 'Ctrl+C' + BT + ' | ' + BT + 'Cmd+C' + BT + ' | 複製選取的檔案或資料夾 |',
+        '| ' + BT + 'Ctrl+X' + BT + ' | ' + BT + 'Cmd+X' + BT + ' | 剪下選取的檔案或資料夾 |',
+        '| ' + BT + 'Ctrl+V' + BT + ' | ' + BT + 'Cmd+V' + BT + ' | 貼上至選取的資料夾（若選取檔案則貼上至其所在目錄） |',
         '',
         '---',
         '',
@@ -3433,25 +3443,32 @@ a:hover { text-decoration:underline; }
     }).catch(function(err) { toast('匯入失敗：' + err.message, 'error'); });
   });
 
-  /* 全域快捷鍵與檔案樹焦點快捷鍵 */
+  /* 全域快捷鍵與檔案樹焦點快捷鍵（相容 Windows / Linux / macOS） */
   window.addEventListener('keydown', function(e) {
-    var mod = e.ctrlKey || e.metaKey;
+    var mod = IS_MAC ? e.metaKey : e.ctrlKey;
+    var anyMod = e.ctrlKey || e.metaKey;
+    var k = String(e.key || '').toLowerCase();
+    if (/^Key[A-Z]$/.test(e.code || '') && (anyMod || e.altKey)) k = e.code.slice(3).toLowerCase();
     if (document.activeElement === $('explorerScroll') && state.selectedTreeItem) {
       var sel = state.selectedTreeItem;
-      if (e.key === 'Delete') { e.preventDefault(); fsDelete(sel.source, sel.type, sel.path); return; }
-      if (e.key === 'F2') { e.preventDefault(); fsRenamePrompt(sel.source, sel.type, sel.path); return; }
-      if (mod && e.key.toLowerCase() === 'c') { e.preventDefault(); state.fsClipboard = { mode:'copy', source:sel.source, type:sel.type, path:sel.path }; toast('已複製', 'info', 1200); return; }
-      if (mod && e.key.toLowerCase() === 'x') { e.preventDefault(); state.fsClipboard = { mode:'cut', source:sel.source, type:sel.type, path:sel.path }; renderExplorer(); return; }
-      if (mod && e.key.toLowerCase() === 'v') { e.preventDefault(); fsPaste(sel.source, sel.type === 'folder' ? sel.path : parentDir(sel.path)); return; }
+      if (e.key === 'Delete' || (IS_MAC && e.metaKey && e.key === 'Backspace')) { e.preventDefault(); fsDelete(sel.source, sel.type, sel.path); return; }
+      if (e.key === 'F2' || (IS_MAC && e.key === 'Enter' && !anyMod)) { e.preventDefault(); fsRenamePrompt(sel.source, sel.type, sel.path); return; }
+      if (anyMod && k === 'c') { e.preventDefault(); state.fsClipboard = { mode:'copy', source:sel.source, type:sel.type, path:sel.path }; toast('已複製', 'info', 1200); return; }
+      if (anyMod && k === 'x') { e.preventDefault(); state.fsClipboard = { mode:'cut', source:sel.source, type:sel.type, path:sel.path }; renderExplorer(); return; }
+      if (anyMod && k === 'v') { e.preventDefault(); fsPaste(sel.source, sel.type === 'folder' ? sel.path : parentDir(sel.path)); return; }
     }
-    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey) Promise.all(Array.from(state.dirty).map(saveFile)); else saveFile(state.activeKey); }
-    else if (mod && e.key.toLowerCase() === 'f' && !e.shiftKey) { e.preventDefault(); openFind(false); }
-    else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); switchSidebarTab('search'); $('gsQueryInput').focus(); }
-    else if (mod && e.key.toLowerCase() === 'h') { e.preventDefault(); openFind(true); }
-    else if (mod && e.key.toLowerCase() === 'p') { e.preventDefault(); document.querySelector('[data-action="quick-open"]').click(); }
-    else if (mod && e.key.toLowerCase() === 'g') { e.preventDefault(); document.querySelector('[data-action="goto-line"]').click(); }
-    else if (mod && e.key.toLowerCase() === 'm') { e.preventDefault(); toggleTagAtLine(getCursorLC().line); }
-    else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); state.settings.sidebarOpen = !state.settings.sidebarOpen; applySettings(); }
+    if (anyMod && k === 's') { e.preventDefault(); if (e.shiftKey) Promise.all(Array.from(state.dirty).map(saveFile)); else saveFile(state.activeKey); }
+    else if (anyMod && e.shiftKey && k === 'e') { e.preventDefault(); openCryptoModal(state.activeKey); }
+    else if (anyMod && e.altKey && k === 'f') { e.preventDefault(); openFind(true); }
+    else if (anyMod && !e.shiftKey && k === 'f') { e.preventDefault(); openFind(false); }
+    else if (anyMod && e.shiftKey && k === 'f') { e.preventDefault(); switchSidebarTab('search'); $('gsQueryInput').focus(); }
+    else if (anyMod && k === 'h') { e.preventDefault(); openFind(true); }
+    else if (e.key === 'F3' && state.find.open) { e.preventDefault(); scrollToMatch(state.find.activeIdx + (e.shiftKey ? -1 : 1)); }
+    else if (mod && k === 'g' && state.find.open) { e.preventDefault(); scrollToMatch(state.find.activeIdx + (e.shiftKey ? -1 : 1)); }
+    else if (anyMod && k === 'p') { e.preventDefault(); document.querySelector('[data-action="quick-open"]').click(); }
+    else if (anyMod && k === 'g') { e.preventDefault(); document.querySelector('[data-action="goto-line"]').click(); }
+    else if (anyMod && k === 'm') { e.preventDefault(); toggleTagAtLine(getCursorLC().line); }
+    else if (anyMod && k === 'b') { e.preventDefault(); state.settings.sidebarOpen = !state.settings.sidebarOpen; applySettings(); }
     else if (e.key === 'F2') { e.preventDefault(); jumpTag(e.shiftKey ? -1 : 1); }
     else if (e.key === 'Escape') { hideCtx(); if (state.find.open) { state.find.open = false; $('findBar').classList.remove('open'); } }
   });
