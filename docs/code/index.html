@@ -367,6 +367,7 @@ a:hover { text-decoration:underline; }
     <button class="tb-btn" data-action="open-presets" title="6 份預置教學與 Demo 檔案">📚 <span class="tb-label">教學檔</span></button>
     <button class="tb-btn highlight" data-action="open-find" title="Regex 搜尋與替換 (Ctrl+F / Ctrl+H)">.* <span class="tb-label">搜尋/替換</span></button>
     <button class="tb-btn" data-action="show-regex-pane" title="開啟 Regex 速查面板">📖 <span class="tb-label">Regex 說明</span></button>
+    <button class="tb-btn" data-action="open-crypto" title="加密 / 解密目前檔案">🔒 <span class="tb-label">加解密</span></button>
     <div class="tb-spacer"></div>
     <button class="tb-btn" data-action="toggle-wrap" id="btnTbWrap" title="自動換行">換行</button>
     <button class="tb-btn" data-action="font-dec" title="縮小字體">A-</button>
@@ -2072,6 +2073,180 @@ a:hover { text-decoration:underline; }
     toast('已匯出真實 ZIP（' + ents.length + ' 檔）', 'success');
   }
 
+  /* ===== 9.5 檔案加密／解密（Web Crypto API: AES-256-GCM + PBKDF2） ===== */
+  var ENC_MAGIC = 'CodeLiteEncrypted';
+  var ENC_ITER = 100000;
+
+  function bytesToB64(bytes) {
+    var bin = '', chunk = 8192;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      var end = Math.min(i + chunk, bytes.length);
+      for (var j = i; j < end; j++) bin += String.fromCharCode(bytes[j]);
+    }
+    return btoa(bin);
+  }
+  function b64ToBytes(b64) {
+    var bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function deriveAesKey(password, salt, usages) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']).then(function(baseKey) {
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: salt, iterations: ENC_ITER, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        usages
+      );
+    });
+  }
+  function isEncryptedPayload(text) {
+    var s = String(text || '').trim();
+    if (!s || s[0] !== '{') return false;
+    try {
+      var obj = JSON.parse(s);
+      return obj && obj.app === ENC_MAGIC && obj.alg === 'AES-256-GCM' && obj.salt && obj.iv && obj.data;
+    } catch (_) { return false; }
+  }
+  function encryptText(plainText, password) {
+    if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('此環境不支援 Web Crypto API（需使用 HTTPS 或 localhost）'));
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = new TextEncoder().encode(String(plainText || ''));
+    return deriveAesKey(password, salt, ['encrypt']).then(function(key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, data);
+    }).then(function(cipherBuf) {
+      return JSON.stringify({
+        app: ENC_MAGIC,
+        v: 1,
+        alg: 'AES-256-GCM',
+        iter: ENC_ITER,
+        salt: bytesToB64(salt),
+        iv: bytesToB64(iv),
+        data: bytesToB64(new Uint8Array(cipherBuf))
+      }, null, 2);
+    });
+  }
+  function decryptText(payloadStr, password) {
+    if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('此環境不支援 Web Crypto API'));
+    var obj;
+    try { obj = JSON.parse(payloadStr); } catch (_) { return Promise.reject(new Error('這不是有效的加密檔案格式')); }
+    if (!obj || obj.app !== ENC_MAGIC || !obj.salt || !obj.iv || !obj.data) {
+      return Promise.reject(new Error('這不是有效的 CodeLite 加密檔案'));
+    }
+    var salt = b64ToBytes(obj.salt), iv = b64ToBytes(obj.iv), data = b64ToBytes(obj.data);
+    return deriveAesKey(password, salt, ['decrypt']).then(function(key) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data);
+    }).then(function(plainBuf) {
+      return new TextDecoder('utf-8').decode(plainBuf);
+    }).catch(function() {
+      throw new Error('解密失敗：密碼錯誤或檔案內容已損毀');
+    });
+  }
+
+  function openCryptoModal(targetKey, presetMode) {
+    var key = targetKey || state.activeKey;
+    if (!key) { toast('請先開啟要加密或解密的檔案', 'warn'); return; }
+    var pk = parseKey(key);
+    var content = getFileContent(key);
+    var detectedEnc = isEncryptedPayload(content);
+    var mode = presetMode || (detectedEnc ? 'decrypt' : 'encrypt');
+
+    var w = document.createElement('div');
+    w.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+
+    var info = document.createElement('div');
+    info.style.cssText = 'font-size:12px;color:var(--text-muted);line-height:1.5;';
+    info.textContent = '目標檔案：' + pk.path + (detectedEnc ? '（偵測為已加密格式）' : '');
+
+    var modeRow = document.createElement('div');
+    modeRow.style.cssText = 'display:flex;gap:8px;align-items:center;';
+    modeRow.innerHTML =
+      '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="radio" name="cryptoMode" value="encrypt"' + (mode === 'encrypt' ? ' checked' : '') + '> 加密（AES-256-GCM）</label>' +
+      '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="radio" name="cryptoMode" value="decrypt"' + (mode === 'decrypt' ? ' checked' : '') + '> 解密還原</label>';
+
+    var pwdInp = document.createElement('input');
+    pwdInp.type = 'password'; pwdInp.className = 'sb-input'; pwdInp.placeholder = '輸入密碼…';
+
+    var pwd2Inp = document.createElement('input');
+    pwd2Inp.type = 'password'; pwd2Inp.className = 'sb-input'; pwd2Inp.placeholder = '再次確認密碼（加密時填寫）';
+
+    var saveOpt = document.createElement('label');
+    saveOpt.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);cursor:pointer;';
+    var saveCopyChk = document.createElement('input');
+    saveCopyChk.type = 'checkbox'; saveCopyChk.checked = true;
+    saveOpt.append(saveCopyChk, document.createTextNode('另存為新檔副本（加密加 .enc，解密移除 .enc）'));
+
+    var errEl = document.createElement('div');
+    errEl.className = 'gh-err hidden';
+
+    function syncMode() {
+      var cur = modeRow.querySelector('input[name="cryptoMode"]:checked').value;
+      pwd2Inp.classList.toggle('hidden', cur !== 'encrypt');
+    }
+    modeRow.addEventListener('change', syncMode);
+    syncMode();
+
+    w.append(info, modeRow, pwdInp, pwd2Inp, saveOpt, errEl);
+
+    function execCrypto() {
+      errEl.classList.add('hidden');
+      var cur = modeRow.querySelector('input[name="cryptoMode"]:checked').value;
+      var pw = pwdInp.value;
+      if (!pw) { errEl.textContent = '請輸入密碼'; errEl.classList.remove('hidden'); return; }
+      if (cur === 'encrypt' && pw !== pwd2Inp.value) {
+        errEl.textContent = '兩次輸入的密碼不一致'; errEl.classList.remove('hidden'); return;
+      }
+      var job = cur === 'encrypt' ? encryptText(content, pw) : decryptText(content, pw);
+      job.then(function(resultText) {
+        var asCopy = saveCopyChk.checked;
+        if (!asCopy) {
+          state.buffers[key] = resultText;
+          state.dirty.add(key);
+          if (state.activeKey === key) renderEditor();
+          renderTabs(); renderExplorer(); updateStatus();
+          closeModal();
+          toast(cur === 'encrypt' ? '已於編輯器加密（記得按 Ctrl+S 儲存）' : '已於編輯器解密（記得按 Ctrl+S 儲存）', 'success');
+          return;
+        }
+        var targetPath = pk.path;
+        if (cur === 'encrypt') targetPath = targetPath + '.enc';
+        else targetPath = targetPath.replace(/\.enc$/i, '') === targetPath ? (targetPath + '.dec') : targetPath.replace(/\.enc$/i, '');
+
+        if (pk.source === 'browser') {
+          var finalP = uniquePath('browser', targetPath, false);
+          state.browserFiles[finalP] = { path: finalP, content: resultText, updatedAt: Date.now() };
+          schedulePersist(); renderExplorer(); closeModal();
+          openFile(makeKey('browser', finalP));
+          toast('已另存：' + baseName(finalP), 'success');
+        } else {
+          downloadBlob(baseName(targetPath), resultText);
+          closeModal();
+          toast('已下載：' + baseName(targetPath), 'success');
+        }
+      }).catch(function(e) {
+        errEl.textContent = e.message || String(e);
+        errEl.classList.remove('hidden');
+      });
+    }
+
+    pwdInp.addEventListener('keydown', function(e) { if (e.key === 'Enter' && mode === 'decrypt') execCrypto(); });
+    pwd2Inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') execCrypto(); });
+
+    openModal({
+      title: '🔒 檔案加密 / 解密',
+      bodyEl: w,
+      buttons: [
+        { label: '取消', onClick: closeModal },
+        { label: '執行', cls: 'btn-primary', onClick: execCrypto }
+      ]
+    });
+    setTimeout(function() { pwdInp.focus(); }, 30);
+  }
+
   /* ===== 10. 檔案開啟、儲存、編輯器渲染與 UI ===== */
   function getFileMeta(key) {
     var p = parseKey(key);
@@ -2842,6 +3017,7 @@ a:hover { text-decoration:underline; }
       case 'font-dec': state.settings.fontSize = Math.max(10, state.settings.fontSize - 1); applySettings(); syncScroll(); break;
       case 'font-inc': state.settings.fontSize = Math.min(26, state.settings.fontSize + 1); applySettings(); syncScroll(); break;
       case 'open-find': openFind(true); break;
+      case 'open-crypto': openCryptoModal(state.activeKey); break;
       case 'find-close': state.find.open = false; $('findBar').classList.remove('open'); $('searchOutput').innerHTML = buildSearchLayerHtml($('codeInput').value); break;
       case 'find-prev': scrollToMatch(state.find.activeIdx - 1); break;
       case 'find-next': scrollToMatch(state.find.activeIdx + 1); break;
@@ -3111,6 +3287,8 @@ a:hover { text-decoration:underline; }
         { label:'複製', kbd:'Ctrl+C', onClick:function() { state.fsClipboard = { mode:'copy', source:src, type:'file', path:p }; toast('已複製', 'info', 1200); } },
         { label:'剪下', kbd:'Ctrl+X', disabled:isRo, onClick:function() { state.fsClipboard = { mode:'cut', source:src, type:'file', path:p }; renderExplorer(); } },
         { label:'重新命名', kbd:'F2', disabled:isRo, onClick:function() { fsRenamePrompt(src, 'file', p); } }, { sep:true },
+        { label:'加密此檔…', onClick:function() { openFile(makeKey(src, p)).then(function() { openCryptoModal(makeKey(src, p), 'encrypt'); }); } },
+        { label:'解密此檔…', onClick:function() { openFile(makeKey(src, p)).then(function() { openCryptoModal(makeKey(src, p), 'decrypt'); }); } }, { sep:true },
         { label:'下載此檔', onClick:function() { downloadBlob(baseName(p), getFileContent(makeKey(src, p))); } },
         { label:'刪除', kbd:'Delete', danger:true, disabled:isRo, onClick:function() { fsDelete(src, 'file', p); } }
       ] : [
